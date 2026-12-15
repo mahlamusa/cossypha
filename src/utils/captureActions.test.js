@@ -18,6 +18,7 @@ const { useAppStore } = await import('../store/appStore')
 const { takePrintScreenshot, takeScreenshot } = await import('./captureActions')
 
 const SCREEN = { id: 'HDMI-1', name: 'HDMI-1', x: 1920, y: 0, width: 1280, height: 1024 }
+const WINDOW = { id: 42, name: 'Editor', x: 0, y: 0, width: 800, height: 600 }
 
 function settings(printFollowsMode = false) {
   return {
@@ -73,7 +74,7 @@ describe('takePrintScreenshot', () => {
       if (cmd === 'get_open_windows') return [{ id: 42 }]
       return { availableBytes: 1e12 }
     })
-    useAppStore.setState({ captureMode: 'window', selectedWindow: { id: 42, name: 'Editor', x: 0, y: 0, width: 800, height: 600 } })
+    useAppStore.setState({ captureMode: 'window', selectedWindow: WINDOW })
     await run(takePrintScreenshot)
     expect(invoke).toHaveBeenCalledWith('take_screenshot_window', expect.objectContaining({ windowId: 42 }))
   })
@@ -81,9 +82,22 @@ describe('takePrintScreenshot', () => {
   it('falls back to full screen when the selected window has closed', async () => {
     currentSettings.mockResolvedValue(settings())
     invoke.mockImplementation(async (cmd) => (cmd === 'get_open_windows' ? [{ id: 7 }] : { availableBytes: 1e12 }))
-    useAppStore.setState({ captureMode: 'window', selectedWindow: { id: 42, name: 'Gone', x: 0, y: 0, width: 800, height: 600 } })
+    useAppStore.setState({ captureMode: 'window', selectedWindow: WINDOW })
     await run(takePrintScreenshot)
     expect(captureCall()).toBe('take_screenshot')
+    expect(notifyError).not.toHaveBeenCalled()
+  })
+
+  it('still tries the selected window when the window list cannot be read', async () => {
+    currentSettings.mockResolvedValue(settings())
+    invoke.mockImplementation(async (cmd) => {
+      if (cmd === 'get_open_windows') throw new Error('X error')
+      if (cmd === 'take_screenshot_window') return ['/tmp/shot.png', true]
+      return { availableBytes: 1e12 }
+    })
+    useAppStore.setState({ captureMode: 'window', selectedWindow: WINDOW })
+    await run(takePrintScreenshot)
+    expect(captureCall()).toBe('take_screenshot_window')
     expect(notifyError).not.toHaveBeenCalled()
   })
 

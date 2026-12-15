@@ -88,8 +88,9 @@ async function selectedTargetOrFullScreen(app) {
     return null
   }
   if (target?.windowId) {
-    const windows = await invoke('get_open_windows')
-    if (!windows.some((w) => w.id === target.windowId)) return null
+    // If the list can't be read, try the window; the capture reports its own errors
+    const windows = await invoke('get_open_windows').catch(() => null)
+    if (windows && !windows.some((w) => w.id === target.windowId)) return null
   }
   return target
 }
