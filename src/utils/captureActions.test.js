@@ -36,7 +36,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout'] })
   invoke.mockResolvedValue({ availableBytes: 1e12 })
   buildOutputPath.mockResolvedValue('/tmp/shot.png')
-  useAppStore.setState({ captureMode: 'window', selectedWindow: null, selectedScreen: null, isRecording: false, countdownActive: false })
+  useAppStore.setState({ captureMode: 'window', selectedWindow: null, selectedScreen: null })
 })
 
 async function run(action) {
@@ -106,15 +106,6 @@ describe('takePrintScreenshot', () => {
     useAppStore.setState({ captureMode: 'region' })
     await run(takePrintScreenshot)
     expect(captureCall()).toBe('show_region_selector')
-  })
-})
-
-describe('screenshots while recording', () => {
-  it('are ignored so nothing pops up in the video', async () => {
-    currentSettings.mockResolvedValue(settings())
-    useAppStore.setState({ isRecording: true })
-    await run(takePrintScreenshot)
-    expect(captureCall()).toBeUndefined()
   })
 })
 

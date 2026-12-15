@@ -84,7 +84,9 @@ installable artifacts are copied to the gitignored `releases/` folder.
 
 The packages ship a standalone helper, `print-screen-setup.sh`, that binds the
 **Print** key to `linux-capture --screenshot` (launching the app if needed).
-X11 sessions only: on Wayland the helper leaves Print with the desktop.
+X11 sessions only: on Wayland the helper leaves Print with the desktop. The
+binding belongs to your user, not the session, so run `remove` before
+switching that desktop to a Wayland session.
 
 - **.deb / .rpm** — the install never asks; it prints how to opt in. Off by
   default; each user opts in (or out) with:
@@ -115,10 +117,9 @@ screenshot shortcut does the same while it is set to Print (the default); set
 to another key, it and the tray's Take Screenshot work like the button. Turn on
 **Settings → General → Print Screen follows capture mode** to make it work
 like the Take Screenshot button instead: Region opens the selector, and
-Window or Screen ask you to pick one first. While the system binding is
-installed, the app leaves Print to it and doesn't register its own Print
-shortcut; other shortcuts (Settings → Shortcuts) work as usual. Screenshots
-are ignored while a recording or its countdown is running.
+Window or Screen ask you to pick one first. While the app is running,
+its own rebindable global shortcuts (Settings → Shortcuts) work independently
+of this system keybinding.
 
 ### Release tooling
 

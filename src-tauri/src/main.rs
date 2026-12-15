@@ -2067,16 +2067,6 @@ fn queue_external_trigger(trigger: &str, app: &AppHandle) {
     }
 }
 
-/// The desktop's Print binding from print-screen-setup.sh is installed (its
-/// marker exists), so Print already runs `--screenshot`. Keep the path in step
-/// with MARKER in src-tauri/bundle/linux/print-screen-setup.sh.
-#[tauri::command]
-fn desktop_print_binding() -> bool {
-    std::env::var_os("HOME").is_some_and(|home| {
-        Path::new(&home).join(".config/linux-capture/print-screen-installed").exists()
-    })
-}
-
 #[tauri::command]
 fn consume_external_trigger(state: State<'_, ExternalTrigger>) -> Option<String> {
     state.0.lock().ok().and_then(|mut pending| pending.take())
@@ -2156,7 +2146,6 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             consume_external_trigger,
-            desktop_print_binding,
             take_screenshot,
             take_screenshot_region,
             take_screenshot_window,
