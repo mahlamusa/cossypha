@@ -24,6 +24,21 @@
 - **Encoder choice** — software (libx264) and hardware (VAAPI / NVENC; AMF & QSV planned for Windows)
 - **Pause/resume** — segment-based recording merged into a single file on stop
 
+## Screenshots
+
+| | |
+|---|---|
+| ![Main window — screenshot mode](screenshots/01-main-screenshot.png) | ![Main window — screen recording](screenshots/02-main-recording.png) |
+| Screenshot capture with window/screen/region selection and webcam overlay | Screen recording with delay picker, audio sources and overlay controls |
+| ![Settings — General](screenshots/03-settings-general.png) | ![Settings — Video Quality](screenshots/04-settings-video-quality.png) |
+| General recording preferences and shortcuts summary | Resolution, frame rate, bitrate, format and hardware encoder |
+| ![Settings — Shortcuts](screenshots/05-settings-shortcuts.png) | ![Settings — Storage](screenshots/06-settings-storage.png) |
+| Rebindable global keyboard shortcuts | Save location, auto-save and disk space management |
+| ![Settings — Audio](screenshots/07-settings-audio.png) | ![Settings — About](screenshots/08-settings-about.png) |
+| System audio, microphone and boost controls | Version, license and update checks |
+| ![Region selector](screenshots/09-region-selector.png) | ![Screenshot editor](screenshots/10-screenshot-editor.png) |
+| Drag-to-select capture region on any monitor | Annotate screenshots with pen, shapes, text and highlights |
+
 ## Tech Stack
 
 | Layer | Technology |
@@ -58,9 +73,67 @@ npm run tauri dev
 # Production frontend build
 npm run build
 
-# Full desktop bundle (.deb / .rpm / AppImage)
-npm run tauri build
+# Full desktop bundle (.deb / .rpm / AppImage), collected into ./releases/
+npm run release
 ```
+
+Raw bundler output also stays under `src-tauri/target/release/bundle/`; the
+installable artifacts are copied to the gitignored `releases/` folder.
+
+### Print Screen as the screenshot key (optional)
+
+The packages ship a standalone helper, `print-screen-setup.sh`, that binds the
+**Print** key to `linux-capture --screenshot` (launching the app if needed).
+X11 sessions only: on Wayland the helper leaves Print with the desktop. The
+binding belongs to your user, not the session, so run `remove` before
+switching that desktop to a Wayland session.
+
+- **.deb / .rpm** — the install never asks; it prints how to opt in. Off by
+  default; each user opts in (or out) with:
+  ```bash
+  sh /usr/share/linux-capture/print-screen-setup.sh install   # undo: ... remove
+  ```
+- **AppImage / running from source** — run the helper from a checkout and
+  point `LINUX_CAPTURE_BIN` at the AppImage or the built binary (absolute
+  path):
+  ```bash
+  LINUX_CAPTURE_BIN=$HOME/Applications/Linux_Capture.AppImage \
+    sh src-tauri/bundle/linux/print-screen-setup.sh install   # undo: ... remove
+  ```
+  The helper refuses to bind Print to a path that isn't executable. Run
+  `install` again to point Print at a moved AppImage.
+
+GNOME and XFCE are configured automatically. On GNOME, Print is also taken
+out of GNOME's own screenshot shortcut (the shell would grab it first), so
+GNOME's interactive screenshot UI has no key while it's installed;
+`<Shift>Print` and `<Alt>Print` keep working. Removing the package restores
+the previous bindings for every user who opted in whose home is available,
+logged in or not (or run `... remove` yourself). Cinnamon, KDE Plasma and other desktops get
+manual steps printed instead.
+
+Print Screen captures the window or screen selected under Capture Area, or
+the full screen when nothing is selected, without asking. The in-app
+screenshot shortcut does the same while it is set to Print (the default); set
+to another key, it and the tray's Take Screenshot work like the button. Turn on
+**Settings → General → Print Screen follows capture mode** to make it work
+like the Take Screenshot button instead: Region opens the selector, and
+Window or Screen ask you to pick one first. While the app is running,
+its own rebindable global shortcuts (Settings → Shortcuts) work independently
+of this system keybinding.
+
+### Release tooling
+
+Standalone scripts extracted from the Windows-support release pipeline
+([#9](https://github.com/mahlamusa/screen-recorder/issues/9)) — usable locally
+and in CI:
+
+```bash
+scripts/check-version.sh [vX.Y.Z]   # manifests must agree (and match the tag)
+scripts/fetch-ffmpeg.sh [--check]   # pinned Windows ffmpeg + SHA256 verify
+```
+
+`fetch-ffmpeg.sh` downloads the build pinned in `src-tauri/windows/ffmpeg.*`,
+verifies its SHA256 and extracts `ffmpeg.exe`/`ffprobe.exe` for NSIS bundling.
 
 ## Testing
 
@@ -83,7 +156,7 @@ src-tauri/            Rust backend (Tauri commands, ffmpeg recorder, X11/window
                       management, media server, video editor engine)
 stitch/               UI design references
 docs/                 Project docs (incl. naming due diligence)
-scripts/              Setup and integration-test scripts
+scripts/              Setup, integration-test and release-tooling scripts
 .specs/               Local specifications (gitignored; Windows spec lives here)
 ```
 

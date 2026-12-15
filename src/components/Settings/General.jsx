@@ -1,5 +1,6 @@
 import { useSettingsStore } from '../../store/settingsStore'
 import { MaterialSymbol } from '../ui/MaterialSymbol'
+import { Toggle } from '../ui/Toggle'
 import { SettingsFooter } from './SettingsFooter'
 
 export function General() {
@@ -112,6 +113,21 @@ export function General() {
                 ))}
               </select>
             </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-6 p-4 rounded-xl bg-slate-200/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+            <div>
+              <p className="text-sm font-medium">Print Screen follows capture mode</p>
+              <p className="text-xs text-slate-500 mt-1">
+                Off: Print Screen captures the selected window or screen, or the full screen when nothing is selected.
+                On: it works like Take Screenshot, so Region opens the selector and Window or Screen ask you to pick one first.
+              </p>
+            </div>
+            <Toggle
+              checked={settings.recording.printFollowsMode}
+              onChange={(value) => updateRecording('printFollowsMode', value)}
+              title="Print Screen follows capture mode"
+            />
           </div>
         </section>
 

@@ -37,6 +37,7 @@ export const defaultSettings = {
   recording: {
     countdownTimer: 'Off', // Off | 3s | 5s | 10s
     showCursor: 'Always',  // Always | Hidden
+    printFollowsMode: false, // Print Screen acts like the Take Screenshot button
   },
 }
 

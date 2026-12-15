@@ -1,0 +1,13 @@
+#!/bin/sh
+# postinst: non-interactive. On a fresh install, point the user at the opt-in
+# helper instead of asking (a prompt would stall scripted `apt-get -y` runs).
+# The binding lives in each user's desktop settings, so upgrades leave it be.
+
+set -e
+
+if [ "${1:-}" = "configure" ] && [ -z "${2:-}" ]; then
+    echo "Optional: make the Print Screen key open Linux Capture by running,"
+    echo "as your desktop user: sh /usr/share/linux-capture/print-screen-setup.sh install"
+fi
+
+exit 0

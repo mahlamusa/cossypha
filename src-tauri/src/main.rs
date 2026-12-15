@@ -225,6 +225,7 @@ impl Default for ShortcutSettings {
 struct RecordingSettings {
     countdown_timer: String, // "Off" | "3s" | "5s" | "10s"
     show_cursor: String,     // "Always" | "Hidden"
+    print_follows_mode: bool,
 }
 
 impl Default for RecordingSettings {
@@ -232,6 +233,7 @@ impl Default for RecordingSettings {
         Self {
             countdown_timer: "Off".into(),
             show_cursor: "Always".into(),
+            print_follows_mode: false,
         }
     }
 }
@@ -406,6 +408,18 @@ async fn blocking<T: Send + 'static>(
 fn window(app: &AppHandle, label: &str) -> Result<WebviewWindow, String> {
     app.get_webview_window(label)
         .ok_or_else(|| format!("The {} window was not found", label))
+}
+
+/// A recording or its countdown is running, so the main window must stay hidden.
+fn capture_in_progress(app: &AppHandle) -> bool {
+    let recording = app
+        .try_state::<Mutex<RecordingState>>()
+        .is_some_and(|s| s.lock().map(|g| g.is_recording() || g.busy).unwrap_or(false));
+    let counting_down = app
+        .get_webview_window("countdown-overlay")
+        .and_then(|w| w.is_visible().ok())
+        .unwrap_or(false);
+    recording || counting_down
 }
 
 fn show_and_focus(window: &WebviewWindow) -> Result<(), String> {
@@ -1941,7 +1955,8 @@ fn ensure_directories() -> Result<DirectoryPaths, String> {
 //
 // Always-available controls, most importantly while recording (the main
 // window is hidden then). Actions other than Quit are forwarded to the main
-// window as `tray_action` so they behave exactly like the global shortcuts.
+// window as `tray_action` and run like the global shortcuts, except Take
+// Screenshot, which works like the main window's button.
 
 struct Tray {
     icon: tauri::tray::TrayIcon,
@@ -2030,12 +2045,71 @@ fn shutdown_recording(app: &AppHandle) {
     }
 }
 
+// ── External triggers (CLI args / second instance) ───────────────────────────
+//
+// The desktop Print Screen keybinding installed by the .deb/.rpm launches
+// `linux-capture --screenshot`. A trigger can arrive before the webview has
+// loaded (fresh launch) or while it runs (single-instance forward), so it is
+// queued here. The `external_trigger` event only tells a running frontend to
+// look: it always acts on what `consume_external_trigger` takes, so each
+// queued trigger runs exactly once.
+#[derive(Default)]
+struct ExternalTrigger(Mutex<Option<String>>);
+
+fn queue_external_trigger(trigger: &str, app: &AppHandle) {
+    if let Some(state) = app.try_state::<ExternalTrigger>() {
+        if let Ok(mut pending) = state.0.lock() {
+            *pending = Some(trigger.to_string());
+        }
+    }
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.emit("external_trigger", trigger);
+    }
+}
+
+#[tauri::command]
+fn consume_external_trigger(state: State<'_, ExternalTrigger>) -> Option<String> {
+    state.0.lock().ok().and_then(|mut pending| pending.take())
+}
+
+/// Trigger named by a CLI argument, e.g. `--screenshot`.
+fn cli_trigger(arg: &str) -> Option<&'static str> {
+    match arg {
+        "--screenshot" => Some("screenshot"),
+        _ => None,
+    }
+}
+
 fn main() {
     tauri::Builder::default()
+        // Managed before any plugin so a trigger forwarded during startup is
+        // queued, not dropped.
+        .manage(ExternalTrigger::default())
+        // Registered first (as the plugin requires) so a second launch hands
+        // its arguments to the running instance before any other plugin sets
+        // up. A keybinding press runs its trigger; a plain relaunch (app menu,
+        // dock) brings the main window back, e.g. from the tray.
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            // Never during a recording: the window, or the screenshot editor,
+            // would show up in the video
+            if capture_in_progress(app) {
+                return;
+            }
+            if let Some(trigger) = argv.iter().find_map(|a| cli_trigger(a)) {
+                queue_external_trigger(trigger, app);
+            } else if let Some(window) = app.get_webview_window("main") {
+                let _ = show_and_focus(&window);
+            }
+        }))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
+            // Fresh launch from the Print Screen keybinding: queue it for the
+            // frontend (the webview may not have finished loading yet).
+            if let Some(trigger) = std::env::args().skip(1).find_map(|a| cli_trigger(&a)) {
+                queue_external_trigger(trigger, app.handle());
+            }
             app.manage(Mutex::new(RecordingState::default()));
             #[cfg(target_os = "linux")]
             for window in app.webview_windows().values() {
@@ -2073,6 +2147,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            consume_external_trigger,
             take_screenshot,
             take_screenshot_region,
             take_screenshot_window,

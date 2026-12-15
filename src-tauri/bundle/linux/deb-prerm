@@ -1,0 +1,17 @@
+#!/bin/sh
+# prerm: undo the Print Screen binding for every user who set it up, logged in
+# or not. Runs BEFORE package files are removed (dpkg deletes files between
+# prerm and postrm), so the helper it calls is still there. Upgrades keep the
+# binding.
+
+set -e
+
+SETUP=/usr/share/linux-capture/print-screen-setup.sh
+
+if [ "${1:-}" = "remove" ]; then
+    if [ -f "$SETUP" ]; then
+        sh "$SETUP" remove-all-users || true
+    fi
+fi
+
+exit 0
