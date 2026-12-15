@@ -68,10 +68,23 @@ describe('takePrintScreenshot', () => {
 
   it('captures the selected window when there is one', async () => {
     currentSettings.mockResolvedValue(settings())
-    invoke.mockImplementation(async (cmd) => (cmd === 'take_screenshot_window' ? ['/tmp/shot.png', true] : { availableBytes: 1e12 }))
+    invoke.mockImplementation(async (cmd) => {
+      if (cmd === 'take_screenshot_window') return ['/tmp/shot.png', true]
+      if (cmd === 'get_open_windows') return [{ id: 42 }]
+      return { availableBytes: 1e12 }
+    })
     useAppStore.setState({ captureMode: 'window', selectedWindow: { id: 42, name: 'Editor', x: 0, y: 0, width: 800, height: 600 } })
     await run(takePrintScreenshot)
     expect(invoke).toHaveBeenCalledWith('take_screenshot_window', expect.objectContaining({ windowId: 42 }))
+  })
+
+  it('falls back to full screen when the selected window has closed', async () => {
+    currentSettings.mockResolvedValue(settings())
+    invoke.mockImplementation(async (cmd) => (cmd === 'get_open_windows' ? [{ id: 7 }] : { availableBytes: 1e12 }))
+    useAppStore.setState({ captureMode: 'window', selectedWindow: { id: 42, name: 'Gone', x: 0, y: 0, width: 800, height: 600 } })
+    await run(takePrintScreenshot)
+    expect(captureCall()).toBe('take_screenshot')
+    expect(notifyError).not.toHaveBeenCalled()
   })
 
   it('follows the capture mode when the setting is on', async () => {

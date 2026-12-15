@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Fetch the pinned Windows ffmpeg build and verify it against the recorded
 # SHA256 before extracting it for bundling. Used by the release workflow
-# (and locally on the Windows dev PC) — see .specs issue #9, "ffmpeg supply".
+# (and locally on the Windows dev PC).
 #
 # The pin lives in two files next to this script's repo:
-#   src-tauri/windows/ffmpeg.url      download URL (BtbN or gyan GPL build)
+#   src-tauri/windows/ffmpeg.url      download URL of a versioned GPL build
 #   src-tauri/windows/ffmpeg.sha256   expected "sha256  filename" line
-# BtbN rebuilds `latest` from time to time; when the check fails with a hash
-# mismatch, confirm the release notes and update the .sha256 pin.
+# Pin a versioned release asset (gyan's numbered builds), never a rolling one
+# such as BtbN `latest`, which is rebuilt daily and would fail the check.
+# To upgrade, change both files together.
 #
 # Usage:
 #   scripts/fetch-ffmpeg.sh            download, verify, extract

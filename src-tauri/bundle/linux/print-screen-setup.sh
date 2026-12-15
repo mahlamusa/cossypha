@@ -5,7 +5,6 @@
 #   print-screen-setup.sh install                bind Print for the current user
 #   print-screen-setup.sh remove                 restore the previous Print binding
 #   print-screen-setup.sh status                 show the binding state for this user
-#   print-screen-setup.sh install-user <name>    (root) install for one user
 #   print-screen-setup.sh remove-all-users       (root) remove for every user who
 #                                                installed it, logged in or not
 #
@@ -173,14 +172,14 @@ xfce_remove() {
     if [ -f "$MARKER.xfce" ]; then
         local old
         old=$(cat "$MARKER.xfce")
-        rm -f "$MARKER.xfce"
+        # Keep the saved command until it is restored, so remove can be retried
         if [ -n "$old" ]; then
-            xfconf-query -c xfce4-keyboard-shortcuts -p "$XFCE_PROP" -s "$old" 2>/dev/null
+            xfconf-query -c xfce4-keyboard-shortcuts -p "$XFCE_PROP" -s "$old"
         else
-            xfconf-query -c xfce4-keyboard-shortcuts -p "$XFCE_PROP" -r 2>/dev/null
-        fi
+            xfconf-query -c xfce4-keyboard-shortcuts -p "$XFCE_PROP" -r
+        fi 2>/dev/null || return 1
+        rm -f "$MARKER.xfce"
     fi
-    return 0
 }
 
 user_install() {
@@ -242,7 +241,7 @@ user_remove() {
         gnome_restore_print || failed=1
     fi
     if command -v xfconf-query >/dev/null 2>&1; then
-        xfce_remove
+        xfce_remove || failed=1
     fi
     if [ "$failed" = 1 ]; then
         say "Could not restore every Print Screen binding; run '$0 remove' again"
@@ -341,13 +340,9 @@ case "${1:-}" in
     install) user_install ;;
     remove) user_remove ;;
     status) user_status ;;
-    install-user)
-        [ -n "${2:-}" ] || { say "Usage: $0 install-user <name>"; exit 64; }
-        run_as_user "$2" install
-        ;;
     remove-all-users) remove_all_users ;;
     *)
-        say "Usage: $0 {install|remove|status|install-user <name>|remove-all-users}"
+        say "Usage: $0 {install|remove|status|remove-all-users}"
         exit 64
         ;;
 esac

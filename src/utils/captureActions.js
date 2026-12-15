@@ -76,13 +76,22 @@ function selectedTarget(app) {
   return null
 }
 
-/** Like selectedTarget, but the whole X screen (null) instead of an error. */
-function selectedTargetOrFullScreen(app) {
+/**
+ * Like selectedTarget, but the whole X screen (null) instead of an error,
+ * and also when the selected window has since closed.
+ */
+async function selectedTargetOrFullScreen(app) {
+  let target
   try {
-    return selectedTarget(app)
+    target = selectedTarget(app)
   } catch {
     return null
   }
+  if (target?.windowId) {
+    const windows = await invoke('get_open_windows')
+    if (!windows.some((w) => w.id === target.windowId)) return null
+  }
+  return target
 }
 
 const warnNotRaised = () => notifyWarning(
@@ -127,9 +136,9 @@ async function showWebcamBubble(area, app) {
 export const takeScreenshot = () => captureScreenshot(false)
 
 /**
- * Print Screen (desktop keybinding, screenshot shortcut, tray): the selected
- * window or screen, or the full screen when nothing is selected, without
- * prompting. With "Print Screen follows capture mode" on, it acts like the
+ * Print Screen (desktop keybinding, or the screenshot shortcut when it is
+ * PrintScreen): the selected window or screen, or the full screen when
+ * nothing is selected or the window has closed, without prompting. With "Print Screen follows capture mode" on, it acts like the
  * Take Screenshot button instead.
  */
 export const takePrintScreenshot = () => captureScreenshot(true)
@@ -149,7 +158,7 @@ async function captureScreenshot(printKey) {
       return
     }
 
-    const target = followMode ? selectedTarget(app) : selectedTargetOrFullScreen(app)
+    const target = followMode ? selectedTarget(app) : await selectedTargetOrFullScreen(app)
     const drawMouse = settings.recording.showCursor !== 'Hidden'
     const filePath = await buildOutputPath('png', settings)
     await hideWindow('main')

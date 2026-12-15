@@ -86,14 +86,11 @@ The packages ship a standalone helper, `print-screen-setup.sh`, that binds the
 **Print** key to `linux-capture --screenshot` (launching the app if needed).
 X11 sessions only: on Wayland the helper leaves Print with the desktop.
 
-- **.deb** — an install-time option: a `sudo apt install` from a terminal
-  asks whether Print Screen should open Linux Capture for the user who ran
-  it (off by default). Unattended installs (`DEBIAN_FRONTEND=noninteractive`)
-  and GUI installs are never prompted. Each user can opt in (or out) later:
+- **.deb / .rpm** — the install never asks; it prints how to opt in. Off by
+  default; each user opts in (or out) with:
   ```bash
   sh /usr/share/linux-capture/print-screen-setup.sh install   # undo: ... remove
   ```
-- **.rpm** — the post-install message points to the same opt-in.
 - **AppImage / running from source** — run the helper from a checkout and
   point `LINUX_CAPTURE_BIN` at the AppImage or the built binary (absolute
   path):
@@ -114,8 +111,8 @@ manual steps printed instead.
 
 Print Screen captures the window or screen selected under Capture Area, or
 the full screen when nothing is selected, without asking. The in-app
-screenshot shortcut (Print by default) does the same; the tray's Take
-Screenshot works like the button. Turn on
+screenshot shortcut does the same while it is set to Print (the default); set
+to another key, it and the tray's Take Screenshot work like the button. Turn on
 **Settings → General → Print Screen follows capture mode** to make it work
 like the Take Screenshot button instead: Region opens the selector, and
 Window or Screen ask you to pick one first. While the app is running,

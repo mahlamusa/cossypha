@@ -1,32 +1,13 @@
 #!/bin/sh
-# postinst: on a fresh install from a terminal, offer to bind Print Screen for
-# the user who ran it (via sudo). Unattended/GUI installs and everyone else get
-# a pointer to the standalone helper, which is also the way to opt in later.
+# postinst: non-interactive. On a fresh install, point the user at the opt-in
+# helper instead of asking (a prompt would stall scripted `apt-get -y` runs).
 # The binding lives in each user's desktop settings, so upgrades leave it be.
 
 set -e
 
-SETUP=/usr/share/linux-capture/print-screen-setup.sh
-
-hint() {
-    echo "Optional: make the Print Screen key open Linux Capture by running,"
-    echo "as your desktop user: sh $SETUP install"
-}
-
 if [ "${1:-}" = "configure" ] && [ -z "${2:-}" ]; then
-    if [ -t 0 ] && [ -t 1 ] && [ "${DEBIAN_FRONTEND:-}" != "noninteractive" ] &&
-        [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
-        # Default No: Print Screen stays with the desktop unless the user opts in.
-        printf 'Bind the Print Screen key to open Linux Capture for %s? [y/N] ' "$SUDO_USER"
-        ans=""
-        read -r ans || ans=""
-        case "$ans" in
-            y|Y|yes|YES) sh "$SETUP" install-user "$SUDO_USER" || true ;;
-            *) hint ;;
-        esac
-    else
-        hint
-    fi
+    echo "Optional: make the Print Screen key open Linux Capture by running,"
+    echo "as your desktop user: sh /usr/share/linux-capture/print-screen-setup.sh install"
 fi
 
 exit 0

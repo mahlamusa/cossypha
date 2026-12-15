@@ -17,14 +17,11 @@ export const SHORTCUT_ACTIONS = {
     return startRecordingFlow()
   },
   pauseResume: togglePause,
-  screenshot: takePrintScreenshot,
+  screenshot: takeScreenshot,
   toggleWebcam,
   muteMic: toggleMicMute,
   showHide: toggleMainWindow,
 }
-
-// The tray's Take Screenshot is a menu item like the button, not the Print key
-export const TRAY_ACTIONS = { ...SHORTCUT_ACTIONS, screenshot: takeScreenshot }
 
 /** Register the configured global shortcuts; re-register whenever they change. */
 export function useGlobalShortcuts() {
@@ -47,10 +44,13 @@ export function useGlobalShortcuts() {
       for (const [id, action] of Object.entries(SHORTCUT_ACTIONS)) {
         const combo = shortcuts[id]
         if (!combo || cancelled) continue
+        // Only the Print key itself gets the Print Screen behaviour; any other
+        // screenshot combo, like the tray item, works like the button.
+        const run = id === 'screenshot' && combo === 'PrintScreen' ? takePrintScreenshot : action
         try {
           await register(combo, (event) => {
             if (event?.state && event.state !== 'Pressed') return
-            action()
+            run()
           })
         } catch (err) {
           failures.push(`${combo}: ${rawErrorMessage(err)}`)
