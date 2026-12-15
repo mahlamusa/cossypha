@@ -115,9 +115,10 @@ screenshot shortcut does the same while it is set to Print (the default); set
 to another key, it and the tray's Take Screenshot work like the button. Turn on
 **Settings → General → Print Screen follows capture mode** to make it work
 like the Take Screenshot button instead: Region opens the selector, and
-Window or Screen ask you to pick one first. While the app is running,
-its own rebindable global shortcuts (Settings → Shortcuts) work independently
-of this system keybinding.
+Window or Screen ask you to pick one first. While the system binding is
+installed, the app leaves Print to it and doesn't register its own Print
+shortcut; other shortcuts (Settings → Shortcuts) work as usual. Screenshots
+are ignored while a recording or its countdown is running.
 
 ### Release tooling
 

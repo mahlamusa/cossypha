@@ -31,6 +31,7 @@ case "$APP_BIN" in
 esac
 # Always under ~/.config (not $XDG_CONFIG_HOME) so remove-all-users finds it.
 # HOME may be unset when a package manager runs the root subcommands.
+# The app checks this marker too (desktop_print_binding in main.rs)
 MARKER_DIR="${HOME:-/nonexistent}/.config/linux-capture"
 MARKER="$MARKER_DIR/print-screen-installed"
 GNOME_BASE="org.gnome.settings-daemon.plugins.media-keys"

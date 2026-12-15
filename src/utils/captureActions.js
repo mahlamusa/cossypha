@@ -145,9 +145,14 @@ export const takeScreenshot = () => captureScreenshot(false)
 export const takePrintScreenshot = () => captureScreenshot(true)
 
 async function captureScreenshot(printKey) {
+  const app = useAppStore.getState()
+  // The editor (or the main window on failure) would show up in the video
+  if (app.isRecording || app.countdownActive) {
+    notifyInfo('Screenshots are off while recording', 'Stop the recording first.')
+    return
+  }
   if (busy) return
   busy = true
-  const app = useAppStore.getState()
 
   try {
     const settings = await currentSettings()

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { invoke } from '@tauri-apps/api/core'
 import { register, unregisterAll } from '@tauri-apps/plugin-global-shortcut'
 import { useSettingsStore } from '../store/settingsStore'
 import { useAppStore } from '../store/appStore'
@@ -40,13 +41,18 @@ export function useGlobalShortcuts() {
       }
       if (suspended) return
       const shortcuts = JSON.parse(shortcutsKey)
+      // The desktop then grabs Print itself and runs the same Print capture
+      const desktopOwnsPrint = shortcuts.screenshot === 'PrintScreen'
+        && await invoke('desktop_print_binding').catch(() => false)
       const failures = []
       for (const [id, action] of Object.entries(SHORTCUT_ACTIONS)) {
         const combo = shortcuts[id]
         if (!combo || cancelled) continue
+        const printKey = id === 'screenshot' && combo === 'PrintScreen'
+        if (printKey && desktopOwnsPrint) continue
         // Only the Print key itself gets the Print Screen behaviour; any other
         // screenshot combo, like the tray item, works like the button.
-        const run = id === 'screenshot' && combo === 'PrintScreen' ? takePrintScreenshot : action
+        const run = printKey ? takePrintScreenshot : action
         try {
           await register(combo, (event) => {
             if (event?.state && event.state !== 'Pressed') return
