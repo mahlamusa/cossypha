@@ -1,0 +1,5 @@
+# Scripts and the files they parse keep LF in Windows checkouts (Git Bash),
+# where a CR would end up in parsed values and break the comparisons.
+*.sh text eol=lf
+src-tauri/Cargo.toml text eol=lf
+src-tauri/windows/ffmpeg.* text eol=lf

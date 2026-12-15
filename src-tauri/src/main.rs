@@ -410,6 +410,18 @@ fn window(app: &AppHandle, label: &str) -> Result<WebviewWindow, String> {
         .ok_or_else(|| format!("The {} window was not found", label))
 }
 
+/// A recording or its countdown is running, so the main window must stay hidden.
+fn capture_in_progress(app: &AppHandle) -> bool {
+    let recording = app
+        .try_state::<Mutex<RecordingState>>()
+        .is_some_and(|s| s.lock().map(|g| g.is_recording() || g.busy).unwrap_or(false));
+    let counting_down = app
+        .get_webview_window("countdown-overlay")
+        .and_then(|w| w.is_visible().ok())
+        .unwrap_or(false);
+    recording || counting_down
+}
+
 fn show_and_focus(window: &WebviewWindow) -> Result<(), String> {
     window.show().map_err(|e| e.to_string())?;
     window.unminimize().map_err(|e| e.to_string())?;
@@ -2080,8 +2092,11 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             if let Some(trigger) = argv.iter().find_map(|a| cli_trigger(a)) {
                 queue_external_trigger(trigger, app);
-            } else if let Some(window) = app.get_webview_window("main") {
-                let _ = show_and_focus(&window);
+            } else if !capture_in_progress(app) {
+                // A plain relaunch brings the window back, but never into a recording
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = show_and_focus(&window);
+                }
             }
         }))
         .plugin(tauri_plugin_shell::init())

@@ -9,11 +9,12 @@
 
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Relative paths: Windows node can't resolve Git Bash paths such as /d/a/...
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-PKG_VERSION="$(node -p "require('$REPO_ROOT/package.json').version")"
-TAURI_VERSION="$(node -p "JSON.parse(require('fs').readFileSync('$REPO_ROOT/src-tauri/tauri.conf.json','utf8')).version")"
-CARGO_VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' "$REPO_ROOT/src-tauri/Cargo.toml" | head -n1)"
+PKG_VERSION="$(node -p "require('./package.json').version")"
+TAURI_VERSION="$(node -p "JSON.parse(require('fs').readFileSync('src-tauri/tauri.conf.json','utf8')).version")"
+CARGO_VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -n1)"
 
 fail() { echo "check-version: $*" >&2; exit 1; }
 
