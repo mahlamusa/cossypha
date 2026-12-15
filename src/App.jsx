@@ -8,10 +8,17 @@ import { CountdownOverlay } from './components/CountdownOverlay'
 import { Settings } from './components/Settings'
 import { ensureDefaultDirectories } from './utils/fs'
 import { notifyError, notifyWarning } from './utils/notify'
-import { finishRecording, onCountdownFinished, requestQuit, startRecordingFlow, takeScreenshot } from './utils/captureActions'
+import { finishRecording, onCountdownFinished, requestQuit, startRecordingFlow, takePrintScreenshot } from './utils/captureActions'
 import { useSettingsLoader } from './hooks/useSettingsLoader'
 import { useGlobalShortcuts, SHORTCUT_ACTIONS } from './hooks/useGlobalShortcuts'
 import { useTauriEvent } from './hooks/useTauriEvent'
+
+/** Run the trigger a `linux-capture --screenshot` launch queued, if any. */
+function runExternalTrigger() {
+  invoke('consume_external_trigger')
+    .then((trigger) => { if (trigger === 'screenshot') takePrintScreenshot() })
+    .catch(() => {})
+}
 
 function App() {
   const activeView = useAppStore((state) => state.activeView)
@@ -45,16 +52,11 @@ function App() {
   useTauriEvent('countdown_finished', onCountdownFinished)
   // System tray menu items run the same actions as the global shortcuts
   useTauriEvent('tray_action', (action) => SHORTCUT_ACTIONS[action]?.())
-  // The Print Screen keybinding can launch `linux-capture --screenshot`
-  // before the webview loaded; consume what startup queued as well.
-  useTauriEvent('external_trigger', (trigger) => {
-    if (trigger === 'screenshot') takeScreenshot()
-  })
-  useEffect(() => {
-    invoke('consume_external_trigger')
-      .then((trigger) => { if (trigger === 'screenshot') takeScreenshot() })
-      .catch(() => {})
-  }, [])
+  // The Print Screen keybinding runs `linux-capture --screenshot`, possibly
+  // before the webview loaded. The event is only a nudge: both paths act on
+  // what consume_external_trigger takes, so a trigger never runs twice.
+  useTauriEvent('external_trigger', runExternalTrigger)
+  useEffect(runExternalTrigger, [])
   // Tray Quit or the window manager's close button
   useTauriEvent('quit_requested', () => {
     invoke('acknowledge_quit_request').catch(() => {})

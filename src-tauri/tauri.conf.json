@@ -128,8 +128,7 @@
           "/usr/share/applications/linux-capture-screenshot.desktop": "bundle/linux/linux-capture-screenshot.desktop"
         },
         "postInstallScript": "bundle/linux/deb-postinst",
-        "preRemoveScript": "bundle/linux/deb-prerm",
-        "postRemoveScript": "bundle/linux/deb-postrm"
+        "preRemoveScript": "bundle/linux/deb-prerm"
       },
       "rpm": {
         "depends": [

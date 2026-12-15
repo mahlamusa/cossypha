@@ -2,39 +2,51 @@
 # Bind (or unbind) the Print Screen key so it opens Linux Capture.
 #
 # Usage:
-#   print-screen-setup.sh install          bind Print for the current user
-#   print-screen-setup.sh remove           restore the previous Print binding
-#   print-screen-setup.sh status           show the binding state for this user
-#   print-screen-setup.sh apply-sessions   (root) install for every active
-#                                          graphical login session
-#   print-screen-setup.sh remove-sessions  (root) remove for every session
+#   print-screen-setup.sh install                bind Print for the current user
+#   print-screen-setup.sh remove                 restore the previous Print binding
+#   print-screen-setup.sh status                 show the binding state for this user
+#   print-screen-setup.sh install-user <name>    (root) install for one user
+#   print-screen-setup.sh remove-all-users       (root) remove for every user who
+#                                                installed it, logged in or not
 #
-# GNOME and Cinnamon get a gsettings custom keybinding (which overrides the
-# desktop's built-in screenshot UI while installed). XFCE gets an xfconf
-# command entry; the previous command is saved and restored on remove. KDE
-# Plasma and other desktops are not scripted: the exact steps to configure in
-# System Settings are printed instead.
+# The binding runs $LINUX_CAPTURE_BIN --screenshot (default
+# /usr/bin/linux-capture); set it to an absolute path for an AppImage or a
+# source build. Wayland sessions are refused: the app captures through X11.
 #
-# The script is idempotent and only ever touches its own keybinding entry,
-# never other shortcuts the user has configured.
+# GNOME gets a gsettings custom keybinding, and Print is taken out of GNOME's
+# own screenshot shortcut (the shell grabs it first otherwise); the original
+# shortcut is saved and restored on remove. XFCE gets an xfconf command entry;
+# the previous command is saved and restored on remove. Cinnamon, KDE Plasma
+# and other desktops are not scripted: the steps to configure in the desktop's
+# keyboard settings are printed instead.
+#
+# The script is idempotent and only ever touches its own keybinding entry and
+# the Print key of the desktop's screenshot shortcut.
 
 set -u
 
-APP_COMMAND="/usr/bin/linux-capture --screenshot"
-MARKER_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/linux-capture"
+APP_BIN="${LINUX_CAPTURE_BIN:-/usr/bin/linux-capture}"
+case "$APP_BIN" in
+    *" "*) APP_COMMAND="\"$APP_BIN\" --screenshot" ;;
+    *) APP_COMMAND="$APP_BIN --screenshot" ;;
+esac
+# Always under ~/.config (not $XDG_CONFIG_HOME) so remove-all-users finds it.
+# HOME may be unset when a package manager runs the root subcommands.
+MARKER_DIR="${HOME:-/nonexistent}/.config/linux-capture"
 MARKER="$MARKER_DIR/print-screen-installed"
 GNOME_BASE="org.gnome.settings-daemon.plugins.media-keys"
 GNOME_ENTRY="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/linux-capture-screenshot/"
+# GNOME's own screenshot shortcuts that hold Print: the shell's screenshot UI
+# (GNOME 42+) and the settings-daemon key of older releases.
+GNOME_PRINT_KEYS="org.gnome.shell.keybindings:show-screenshot-ui $GNOME_BASE:screenshot"
 XFCE_PROP="/commands/custom/Print"
 
 say() { printf '%s\n' "$*"; }
 
+# Map a desktop name (XDG_CURRENT_DESKTOP style) to what this script handles.
 detect_desktop() {
-    # Normalise XDG_CURRENT_DESKTOP (e.g. "ubuntu:GNOME", "X-Cinnamon")
-    # into one of: gnome cinnamon xfce kde other
-    local raw upper
-    raw="${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-}}"
-    upper=$(printf '%s' "$raw" | tr '[:lower:]' '[:upper:]')
+    local upper
+    upper=$(printf '%s' "${1:-}" | tr '[:lower:]' '[:upper:]')
     case "$upper" in
         *CINNAMON*) echo cinnamon ;;
         *GNOME*) echo gnome ;;
@@ -47,11 +59,10 @@ detect_desktop() {
 manual_hint() {
     say "Desktop '$1' is not configured automatically."
     say "To use Print Screen with Linux Capture, open your desktop's"
-    say "keyboard settings and bind the Print key to:"
+    say "keyboard settings, remove Print from its own screenshot shortcut,"
+    say "and bind the Print key to:"
     say "  $APP_COMMAND"
 }
-
-# ── GNOME / Cinnamon (gsettings) ─────────────────────────────────────────────
 
 gnome_list() { gsettings get "$GNOME_BASE" custom-keybindings; }
 
@@ -59,38 +70,93 @@ gnome_is_installed() {
     gnome_list 2>/dev/null | grep -q "linux-capture-screenshot"
 }
 
+# Add the entry to the custom list once, but always (re)write its settings,
+# so re-running install with another LINUX_CAPTURE_BIN updates the command.
 gnome_install() {
-    gnome_is_installed && return 0
-    local list new
-    list=$(gnome_list) || return 1
-    # dconf often annotates the value with a type tag: "@as ['a']" vs "['a']"
-    list=${list#@as }
-    case "$list" in
-        "[]"|"") new="['$GNOME_ENTRY']" ;;
-        *) new="${list%\]}, '$GNOME_ENTRY']" ;;
-    esac
-    gsettings set "$GNOME_BASE" custom-keybindings "$new" &&
+    local list new command
+    if ! gnome_is_installed; then
+        list=$(gnome_list) || return 1
+        list=${list#@as }
+        case "$list" in
+            "[]"|"") new="['$GNOME_ENTRY']" ;;
+            *) new="${list%\]}, '$GNOME_ENTRY']" ;;
+        esac
+        gsettings set "$GNOME_BASE" custom-keybindings "$new" || return 1
+    fi
+    # A GVariant string literal: gsettings would reject a bare value that
+    # starts with a quote (a path with spaces).
+    command="'$(printf '%s' "$APP_COMMAND" | sed "s/[\\']/\\&/g")'"
     gsettings set "$GNOME_BASE.custom-keybinding:$GNOME_ENTRY" name "Linux Capture Screenshot" &&
-    gsettings set "$GNOME_BASE.custom-keybinding:$GNOME_ENTRY" command "$APP_COMMAND" &&
+    gsettings set "$GNOME_BASE.custom-keybinding:$GNOME_ENTRY" command "$command" &&
     gsettings set "$GNOME_BASE.custom-keybinding:$GNOME_ENTRY" binding "Print"
 }
 
 gnome_remove() {
     gnome_is_installed || return 0
-    # Drop our entry from the list; Print then falls back to whatever the
-    # desktop did before (another custom binding or the built-in UI).
     local list new
     list=$(gnome_list) || return 1
     new=$(printf '%s' "$list" | sed "s|, '$GNOME_ENTRY'||; s|'$GNOME_ENTRY', ||; s|'$GNOME_ENTRY'||")
-    gsettings set "$GNOME_BASE" custom-keybindings "$new"
-    # Also clear the entry's own keys so no stale binding lingers
+    gsettings set "$GNOME_BASE" custom-keybindings "$new" || return 1
     gsettings reset "$GNOME_BASE.custom-keybinding:$GNOME_ENTRY" name 2>/dev/null
     gsettings reset "$GNOME_BASE.custom-keybinding:$GNOME_ENTRY" command 2>/dev/null
     gsettings reset "$GNOME_BASE.custom-keybinding:$GNOME_ENTRY" binding 2>/dev/null
     return 0
 }
 
-# ── XFCE (xfconf) ────────────────────────────────────────────────────────────
+# Whether the user never changed a key (it still follows the schema default).
+# Both GNOME_PRINT_KEYS schemas live at their id's dconf path.
+gnome_key_is_default() {
+    command -v dconf >/dev/null 2>&1 || return 1
+    [ -z "$(dconf read "/$(printf '%s' "$1" | tr . /)/$2" 2>/dev/null)" ]
+}
+
+# Take Print out of GNOME's own screenshot shortcuts, saving each original
+# value once so remove can put it back (an empty save means the default).
+gnome_release_print() {
+    local pair schema key saved value new
+    for pair in $GNOME_PRINT_KEYS; do
+        schema=${pair%%:*}
+        key=${pair#*:}
+        saved="$MARKER_DIR/saved.$schema.$key"
+        [ -f "$saved" ] && continue
+        value=$(gsettings get "$schema" "$key" 2>/dev/null) || continue
+        case "$value" in
+            *"'Print'"*) ;;
+            *) continue ;;
+        esac
+        mkdir -p "$MARKER_DIR"
+        if gnome_key_is_default "$schema" "$key"; then
+            : > "$saved"
+        else
+            printf '%s' "$value" > "$saved"
+        fi
+        new=$(printf '%s' "$value" | sed "s/'Print', //; s/, 'Print'//; s/'Print'//")
+        [ -n "$new" ] || new="''"
+        if ! gsettings set "$schema" "$key" "$new"; then
+            rm -f "$saved"
+            return 1
+        fi
+    done
+    return 0
+}
+
+# Put back each saved shortcut; a save is only deleted once restored.
+gnome_restore_print() {
+    local pair schema key saved failed=0
+    for pair in $GNOME_PRINT_KEYS; do
+        schema=${pair%%:*}
+        key=${pair#*:}
+        saved="$MARKER_DIR/saved.$schema.$key"
+        [ -f "$saved" ] || continue
+        if [ -s "$saved" ]; then
+            gsettings set "$schema" "$key" "$(cat "$saved")" 2>/dev/null || { failed=1; continue; }
+        else
+            gsettings reset "$schema" "$key" 2>/dev/null || { failed=1; continue; }
+        fi
+        rm -f "$saved"
+    done
+    return "$failed"
+}
 
 xfce_install() {
     local old=""
@@ -116,19 +182,40 @@ xfce_remove() {
     return 0
 }
 
-# ── per-user entry points ────────────────────────────────────────────────────
-
 user_install() {
     local de
-    de=$(detect_desktop)
+    case "$APP_BIN" in
+        /*) ;;
+        *) say "LINUX_CAPTURE_BIN must be an absolute path (got '$APP_BIN')."; return 1 ;;
+    esac
+    if [ ! -x "$APP_BIN" ]; then
+        say "$APP_BIN is missing or not executable, so Print was left alone."
+        say "For an AppImage or a source build, point LINUX_CAPTURE_BIN at it:"
+        say "  LINUX_CAPTURE_BIN=/path/to/Linux_Capture.AppImage sh $0 install"
+        return 1
+    fi
+    if [ "${XDG_SESSION_TYPE:-}" = wayland ]; then
+        say "This is a Wayland session. Linux Capture takes screenshots through X11,"
+        say "so Print was left with the desktop's own screenshot tool."
+        return 1
+    fi
+    de=$(detect_desktop "${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-}}")
     case "$de" in
-        gnome|cinnamon)
+        gnome)
+            # Marker first, so remove-all-users also undoes a half-finished install
+            mkdir -p "$MARKER_DIR"; touch "$MARKER"
             if gnome_install; then
-                mkdir -p "$MARKER_DIR"; touch "$MARKER"
-                say "Print Screen now opens Linux Capture (custom gsettings keybinding)."
+                if gnome_release_print; then
+                    say "Print Screen now opens Linux Capture (custom gsettings keybinding)."
+                else
+                    say "Bound Print, but could not take it out of GNOME's own screenshot"
+                    say "shortcut, so GNOME's screenshot tool may still open instead."
+                fi
             else
-                say "Could not set the gsettings keybinding."
-                manual_hint "$de"; return 1
+                say "Could not set the GNOME keybinding (gsettings failed), so"
+                say "Print was left alone."
+                gnome_remove; rm -f "$MARKER"
+                return 1
             fi
             ;;
         xfce)
@@ -144,72 +231,108 @@ user_install() {
     esac
 }
 
+# Undo whatever this script set up, whatever desktop is detected now: the
+# session's desktop name may be unknown (e.g. when run for a logged-out user).
+# On failure the marker and saved values stay, so remove can be run again.
 user_remove() {
-    local de
-    de=$(detect_desktop)
-    case "$de" in
-        gnome|cinnamon) gnome_remove ;;
-        xfce) xfce_remove ;;
-    esac
+    local failed=0
+    if command -v gsettings >/dev/null 2>&1; then
+        gnome_remove || failed=1
+        gnome_restore_print || failed=1
+    fi
+    if command -v xfconf-query >/dev/null 2>&1; then
+        xfce_remove
+    fi
+    if [ "$failed" = 1 ]; then
+        say "Could not restore every Print Screen binding; run '$0 remove' again"
+        say "from your desktop session."
+        return 1
+    fi
     rm -f "$MARKER"
     say "Print Screen binding restored."
 }
 
 user_status() {
     local de state
-    de=$(detect_desktop)
+    de=$(detect_desktop "${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-}}")
     state="not configured"
     case "$de" in
-        gnome|cinnamon) gnome_is_installed && state="configured" ;;
+        gnome) gnome_is_installed && state="configured" ;;
         xfce) [ -f "$MARKER" ] && state="configured" ;;
         *) state="manual setup required" ;;
     esac
     say "$state ($de)"
 }
 
-# ── root entry points: run for every active graphical session ────────────────
-
-for_each_session() {
-    # $1 = user-mode action (install|remove)
-    local action="$1" sess uid user type state desktop home
-    command -v loginctl >/dev/null 2>&1 || {
-        say "loginctl not available; run as your desktop user:"
-        say "  sh $0 $action"
-        return 1
-    }
-    loginctl list-sessions --no-legend | while read -r sess _uid _user _; do
-        [ -n "${sess:-}" ] || continue
-        uid=$(loginctl show-session "$sess" -p User 2>/dev/null | awk -F= '{print $2}')
-        user=$(loginctl show-session "$sess" -p Name 2>/dev/null | awk -F= '{print $2}')
+# A property (Type, Desktop) of a user's graphical login session, if any.
+session_prop() {
+    local user="$1" prop="$2" sess name type
+    command -v loginctl >/dev/null 2>&1 || return 0
+    for sess in $(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}'); do
+        name=$(loginctl show-session "$sess" -p Name 2>/dev/null | awk -F= '{print $2}')
         type=$(loginctl show-session "$sess" -p Type 2>/dev/null | awk -F= '{print $2}')
-        state=$(loginctl show-session "$sess" -p State 2>/dev/null | awk -F= '{print $2}')
-        desktop=$(loginctl show-session "$sess" -p Desktop 2>/dev/null | awk -F= '{print $2}')
-        # Graphical sessions are type x11/wayland ("graphical" is a class,
-        # not a type) — skip text/tty logins
+        [ "$name" = "$user" ] || continue
         case "$type" in
             x11|wayland) ;;
             *) continue ;;
         esac
-        [ "$state" = "active" ] || continue
-        [ -n "${user:-}" ] || continue
-        # Older systemd leaves Desktop empty: infer the session's desktop
-        # from its shell process
-        if [ -z "$desktop" ]; then
-            if pgrep -u "$user" -x gnome-shell >/dev/null 2>&1; then desktop=GNOME
-            elif pgrep -u "$user" -x xfce4-session >/dev/null 2>&1; then desktop=XFCE
-            elif pgrep -u "$user" -x plasmashell >/dev/null 2>&1; then desktop=KDE
-            elif pgrep -u "$user" -x cinnamon >/dev/null 2>&1; then desktop=X-Cinnamon
-            fi
+        loginctl show-session "$sess" -p "$prop" 2>/dev/null | awk -F= '{print $2}'
+        return 0
+    done
+}
+
+# Desktop of a user's graphical login session. loginctl's Desktop is often a
+# distro name (ubuntu, pop, zorin) or empty, so fall back to the running shell.
+session_desktop() {
+    local user="$1" desktop
+    desktop=$(session_prop "$user" Desktop)
+    if [ "$(detect_desktop "$desktop")" = other ]; then
+        if pgrep -u "$user" -x gnome-shell >/dev/null 2>&1; then desktop=GNOME
+        elif pgrep -u "$user" -x xfce4-session >/dev/null 2>&1; then desktop=XFCE
+        elif pgrep -u "$user" -x plasmashell >/dev/null 2>&1; then desktop=KDE
+        elif pgrep -u "$user" -x cinnamon >/dev/null 2>&1; then desktop=X-Cinnamon
         fi
-        home=$(getent passwd "$user" | cut -d: -f6)
-        say "[$action] user $user (session $sess, desktop ${desktop:-unknown})"
-        runuser -u "$user" -- env \
-            HOME="$home" \
-            XDG_CONFIG_HOME="$home/.config" \
-            XDG_RUNTIME_DIR="/run/user/$uid" \
+    fi
+    printf '%s' "$desktop"
+}
+
+# Run this script's install/remove as another user, on their session bus when
+# they are logged in, or on a private bus (dconf/xfconf still write to their
+# home) when they are not.
+run_as_user() {
+    local user="$1" action="$2" uid home desktop stype
+    uid=$(id -u "$user" 2>/dev/null) || { say "[$action] unknown user $user"; return 1; }
+    home=$(getent passwd "$user" | cut -d: -f6)
+    desktop=$(session_desktop "$user")
+    stype=$(session_prop "$user" Type)
+    say "[$action] user $user (desktop ${desktop:-unknown})"
+    if [ -S "/run/user/$uid/bus" ]; then
+        set -- env XDG_RUNTIME_DIR="/run/user/$uid" \
             DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
-            XDG_CURRENT_DESKTOP="${desktop:-${XDG_CURRENT_DESKTOP:-}}" \
-            sh "$0" "$action"
+            LINUX_CAPTURE_BIN="$APP_BIN" HOME="$home" XDG_CONFIG_HOME="$home/.config" \
+            XDG_CURRENT_DESKTOP="$desktop" XDG_SESSION_TYPE="$stype" sh "$0" "$action"
+    elif command -v dbus-run-session >/dev/null 2>&1; then
+        set -- env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS \
+            LINUX_CAPTURE_BIN="$APP_BIN" HOME="$home" XDG_CONFIG_HOME="$home/.config" \
+            XDG_CURRENT_DESKTOP="$desktop" XDG_SESSION_TYPE="$stype" dbus-run-session -- sh "$0" "$action"
+    else
+        say "[$action] user $user has no session bus and dbus-run-session is missing; skipped."
+        say "  As $user, run: sh $0 $action"
+        return 1
+    fi
+    if [ "$(id -u)" = "$uid" ]; then
+        "$@"
+    else
+        runuser -u "$user" -- "$@"
+    fi
+}
+
+# Every user whose config holds the install marker, logged in or not.
+remove_all_users() {
+    local user home
+    getent passwd | while IFS=: read -r user _ _ _ _ home _; do
+        [ -f "${home:-/nonexistent}/.config/linux-capture/print-screen-installed" ] || continue
+        run_as_user "$user" remove || true
     done
 }
 
@@ -217,10 +340,13 @@ case "${1:-}" in
     install) user_install ;;
     remove) user_remove ;;
     status) user_status ;;
-    apply-sessions) for_each_session install ;;
-    remove-sessions) for_each_session remove ;;
+    install-user)
+        [ -n "${2:-}" ] || { say "Usage: $0 install-user <name>"; exit 64; }
+        run_as_user "$2" install
+        ;;
+    remove-all-users) remove_all_users ;;
     *)
-        say "Usage: $0 {install|remove|status|apply-sessions|remove-sessions}"
+        say "Usage: $0 {install|remove|status|install-user <name>|remove-all-users}"
         exit 64
         ;;
 esac

@@ -83,25 +83,41 @@ installable artifacts are copied to the gitignored `releases/` folder.
 ### Print Screen as the screenshot key (optional)
 
 The packages ship a standalone helper, `print-screen-setup.sh`, that binds the
-**Print** key to `linux-capture --screenshot` (launching the app if needed) —
-the desktop's own screenshot shortcuts keep working via their modifier
-combinations.
+**Print** key to `linux-capture --screenshot` (launching the app if needed).
+X11 sessions only: on Wayland the helper leaves Print with the desktop.
 
-- **.deb** — an install-time option: terminal installs ask whether Print
-  Screen should open Linux Capture (off by default; unattended/GUI installs
-  are never prompted). To opt in non-interactively, run after installing:
+- **.deb** — an install-time option: a `sudo apt install` from a terminal
+  asks whether Print Screen should open Linux Capture for the user who ran
+  it (off by default). Unattended installs (`DEBIAN_FRONTEND=noninteractive`)
+  and GUI installs are never prompted. Each user can opt in (or out) later:
   ```bash
-  sh /usr/share/linux-capture/print-screen-setup.sh install
+  sh /usr/share/linux-capture/print-screen-setup.sh install   # undo: ... remove
   ```
 - **.rpm** — the post-install message points to the same opt-in.
-- **AppImage / running from source** — run the helper yourself:
+- **AppImage / running from source** — run the helper from a checkout and
+  point `LINUX_CAPTURE_BIN` at the AppImage or the built binary (absolute
+  path):
   ```bash
-  sh src-tauri/bundle/linux/print-screen-setup.sh install   # undo: ... remove
+  LINUX_CAPTURE_BIN=$HOME/Applications/Linux_Capture.AppImage \
+    sh src-tauri/bundle/linux/print-screen-setup.sh install   # undo: ... remove
   ```
+  The helper refuses to bind Print to a path that isn't executable. Run
+  `install` again to point Print at a moved AppImage.
 
-GNOME, Cinnamon and XFCE are configured automatically; the previous binding
-is restored on package removal (or with `... remove`). KDE Plasma and other
-desktops get exact manual steps printed instead. While the app is running,
+GNOME and XFCE are configured automatically. On GNOME, Print is also taken
+out of GNOME's own screenshot shortcut (the shell would grab it first), so
+GNOME's interactive screenshot UI has no key while it's installed;
+`<Shift>Print` and `<Alt>Print` keep working. Removing the package restores
+the previous bindings for every user who opted in whose home is available,
+logged in or not (or run `... remove` yourself). Cinnamon, KDE Plasma and other desktops get
+manual steps printed instead.
+
+Print Screen captures the window or screen selected under Capture Area, or
+the full screen when nothing is selected, without asking. The in-app
+screenshot shortcut and the tray's Take Screenshot do the same. Turn on
+**Settings → General → Print Screen follows capture mode** to make it work
+like the Take Screenshot button instead: Region opens the selector, and
+Window or Screen ask you to pick one first. While the app is running,
 its own rebindable global shortcuts (Settings → Shortcuts) work independently
 of this system keybinding.
 

@@ -225,6 +225,7 @@ impl Default for ShortcutSettings {
 struct RecordingSettings {
     countdown_timer: String, // "Off" | "3s" | "5s" | "10s"
     show_cursor: String,     // "Always" | "Hidden"
+    print_follows_mode: bool,
 }
 
 impl Default for RecordingSettings {
@@ -232,6 +233,7 @@ impl Default for RecordingSettings {
         Self {
             countdown_timer: "Off".into(),
             show_cursor: "Always".into(),
+            print_follows_mode: false,
         }
     }
 }
@@ -2035,8 +2037,9 @@ fn shutdown_recording(app: &AppHandle) {
 // The desktop Print Screen keybinding installed by the .deb/.rpm launches
 // `linux-capture --screenshot`. A trigger can arrive before the webview has
 // loaded (fresh launch) or while it runs (single-instance forward), so it is
-// queued here; the frontend picks it up via `consume_external_trigger` and
-// also reacts to the `external_trigger` event for late arrivals.
+// queued here. The `external_trigger` event only tells a running frontend to
+// look: it always acts on what `consume_external_trigger` takes, so each
+// queued trigger runs exactly once.
 #[derive(Default)]
 struct ExternalTrigger(Mutex<Option<String>>);
 
@@ -2066,18 +2069,24 @@ fn cli_trigger(arg: &str) -> Option<&'static str> {
 
 fn main() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_shell::init())
-        .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        // A keybinding press while the app already runs forwards to the
-        // running instance instead of starting a second one.
+        // Managed before any plugin so a trigger forwarded during startup is
+        // queued, not dropped.
+        .manage(ExternalTrigger::default())
+        // Registered first (as the plugin requires) so a second launch hands
+        // its arguments to the running instance before any other plugin sets
+        // up. A keybinding press runs its trigger; a plain relaunch (app menu,
+        // dock) brings the main window back, e.g. from the tray.
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             if let Some(trigger) = argv.iter().find_map(|a| cli_trigger(a)) {
                 queue_external_trigger(trigger, app);
+            } else if let Some(window) = app.get_webview_window("main") {
+                let _ = show_and_focus(&window);
             }
         }))
+        .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .setup(|app| {
-            app.manage(ExternalTrigger::default());
             // Fresh launch from the Print Screen keybinding: queue it for the
             // frontend (the webview may not have finished loading yet).
             if let Some(trigger) = std::env::args().skip(1).find_map(|a| cli_trigger(&a)) {

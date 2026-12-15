@@ -5,7 +5,7 @@ import { useAppStore } from '../store/appStore'
 import { notify } from '../utils/notify'
 import { rawErrorMessage } from '../utils/errors'
 import {
-  startRecordingFlow, stopRecording, cancelCountdown, togglePause, takeScreenshot,
+  startRecordingFlow, stopRecording, cancelCountdown, togglePause, takePrintScreenshot,
   toggleWebcam, toggleMicMute, toggleMainWindow,
 } from '../utils/captureActions'
 
@@ -17,7 +17,7 @@ export const SHORTCUT_ACTIONS = {
     return startRecordingFlow()
   },
   pauseResume: togglePause,
-  screenshot: takeScreenshot,
+  screenshot: takePrintScreenshot,
   toggleWebcam,
   muteMic: toggleMicMute,
   showHide: toggleMainWindow,

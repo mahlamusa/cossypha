@@ -1,8 +1,8 @@
 #!/bin/sh
-# prerm: undo the Print Screen binding. Runs BEFORE package files are removed
-# (dpkg deletes files between prerm and postrm), so the helper it calls must
-# live here — postrm would be too late. Upgrades keep the binding and the
-# opt-in state; postinst re-applies them after unpacking.
+# prerm: undo the Print Screen binding for every user who set it up, logged in
+# or not. Runs BEFORE package files are removed (dpkg deletes files between
+# prerm and postrm), so the helper it calls is still there. Upgrades keep the
+# binding.
 
 set -e
 
@@ -10,9 +10,8 @@ SETUP=/usr/share/linux-capture/print-screen-setup.sh
 
 if [ "${1:-}" = "remove" ]; then
     if [ -f "$SETUP" ]; then
-        sh "$SETUP" remove-sessions || true
+        sh "$SETUP" remove-all-users || true
     fi
-    rm -rf /var/lib/linux-capture
 fi
 
 exit 0

@@ -1,44 +1,31 @@
 #!/bin/sh
-# postinst: offer to bind Print Screen to Linux Capture on fresh installs.
-# Interactive terminal installs ask; unattended/GUI installs get a pointer to
-# the standalone helper, which is also the way to opt in later.
+# postinst: on a fresh install from a terminal, offer to bind Print Screen for
+# the user who ran it (via sudo). Unattended/GUI installs and everyone else get
+# a pointer to the standalone helper, which is also the way to opt in later.
+# The binding lives in each user's desktop settings, so upgrades leave it be.
 
 set -e
 
 SETUP=/usr/share/linux-capture/print-screen-setup.sh
-STATE_DIR=/var/lib/linux-capture
-STATE_FILE=$STATE_DIR/print-screen-enabled
 
-apply_for_sessions() {
-    [ -f "$SETUP" ] || return 0
-    sh "$SETUP" apply-sessions || true
-}
-
-if [ "${1:-}" = "configure" ] && [ -z "${2:-}" ] && [ -t 0 ] && [ -t 1 ]; then
-    # Fresh install on a terminal: ask once. Default No — Print Screen stays
-    # with the desktop unless the user explicitly opts in.
-    printf 'Bind the Print Screen key to open Linux Capture? [y/N] '
-    ans=""
-    read -r ans || ans=""
-    case "$ans" in
-        y|Y|yes|YES)
-            mkdir -p "$STATE_DIR" 2>/dev/null || true
-            touch "$STATE_FILE" 2>/dev/null || true
-            apply_for_sessions
-            ;;
-        *)
-            echo "Skipped. To enable later, run as your desktop user:"
-            echo "  sh $SETUP install"
-            ;;
-    esac
-elif [ "${1:-}" = "configure" ] && [ -z "${2:-}" ]; then
-    # Unattended/GUI install: no prompt, just tell the user how to opt in.
+hint() {
     echo "Optional: make the Print Screen key open Linux Capture by running,"
     echo "as your desktop user: sh $SETUP install"
-elif [ "${1:-}" = "configure" ]; then
-    # Upgrade: keep an earlier opt-in working (e.g. for new login sessions)
-    if [ -f "$STATE_FILE" ]; then
-        apply_for_sessions
+}
+
+if [ "${1:-}" = "configure" ] && [ -z "${2:-}" ]; then
+    if [ -t 0 ] && [ -t 1 ] && [ "${DEBIAN_FRONTEND:-}" != "noninteractive" ] &&
+        [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+        # Default No: Print Screen stays with the desktop unless the user opts in.
+        printf 'Bind the Print Screen key to open Linux Capture for %s? [y/N] ' "$SUDO_USER"
+        ans=""
+        read -r ans || ans=""
+        case "$ans" in
+            y|Y|yes|YES) sh "$SETUP" install-user "$SUDO_USER" || true ;;
+            *) hint ;;
+        esac
+    else
+        hint
     fi
 fi
 
