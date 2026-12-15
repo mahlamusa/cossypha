@@ -5,7 +5,7 @@ import { useAppStore } from '../store/appStore'
 import { notify } from '../utils/notify'
 import { rawErrorMessage } from '../utils/errors'
 import {
-  startRecordingFlow, stopRecording, cancelCountdown, togglePause, takePrintScreenshot,
+  startRecordingFlow, stopRecording, cancelCountdown, togglePause, takePrintScreenshot, takeScreenshot,
   toggleWebcam, toggleMicMute, toggleMainWindow,
 } from '../utils/captureActions'
 
@@ -22,6 +22,9 @@ export const SHORTCUT_ACTIONS = {
   muteMic: toggleMicMute,
   showHide: toggleMainWindow,
 }
+
+// The tray's Take Screenshot is a menu item like the button, not the Print key
+export const TRAY_ACTIONS = { ...SHORTCUT_ACTIONS, screenshot: takeScreenshot }
 
 /** Register the configured global shortcuts; re-register whenever they change. */
 export function useGlobalShortcuts() {

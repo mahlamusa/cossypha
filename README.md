@@ -114,7 +114,8 @@ manual steps printed instead.
 
 Print Screen captures the window or screen selected under Capture Area, or
 the full screen when nothing is selected, without asking. The in-app
-screenshot shortcut and the tray's Take Screenshot do the same. Turn on
+screenshot shortcut (Print by default) does the same; the tray's Take
+Screenshot works like the button. Turn on
 **Settings → General → Print Screen follows capture mode** to make it work
 like the Take Screenshot button instead: Region opens the selector, and
 Window or Screen ask you to pick one first. While the app is running,

@@ -1943,7 +1943,8 @@ fn ensure_directories() -> Result<DirectoryPaths, String> {
 //
 // Always-available controls, most importantly while recording (the main
 // window is hidden then). Actions other than Quit are forwarded to the main
-// window as `tray_action` so they behave exactly like the global shortcuts.
+// window as `tray_action` and run like the global shortcuts, except Take
+// Screenshot, which works like the main window's button.
 
 struct Tray {
     icon: tauri::tray::TrayIcon,

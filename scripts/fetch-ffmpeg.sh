@@ -39,15 +39,18 @@ download() {
     mkdir -p "$(dirname "$CACHE_FILE")"
     if [ ! -f "$CACHE_FILE" ]; then
         echo "Downloading $(basename "$URL") ..."
-        curl -fSL --retry 3 -o "$CACHE_FILE" "$URL" || fail "download failed: $URL"
+        # Download beside the cache and move it in only when complete
+        curl -fSL --retry 3 -o "$CACHE_FILE.part" "$URL" || fail "download failed: $URL"
+        mv "$CACHE_FILE.part" "$CACHE_FILE"
     fi
 }
 
 verify() {
     # Verify against the recorded pin regardless of the user's umask/cwd
+    # A bad cache is deleted so the next run downloads it again
     ( cd "$(dirname "$CACHE_FILE")" && sha256sum -c <(grep -v '^\s*$' "$PIN_SHA_FILE") ) \
-        || fail "SHA256 mismatch. The upstream build may have been replaced — \
-check $URL, then update $PIN_SHA_FILE (and re-run)."
+        || { rm -f "$CACHE_FILE"; fail "SHA256 mismatch. The upstream build may have been replaced — \
+check $URL, then update $PIN_SHA_FILE (and re-run)."; }
 }
 
 case "${1:-}" in

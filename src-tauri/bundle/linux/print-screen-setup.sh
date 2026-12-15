@@ -85,7 +85,8 @@ gnome_install() {
     fi
     # A GVariant string literal: gsettings would reject a bare value that
     # starts with a quote (a path with spaces).
-    command="'$(printf '%s' "$APP_COMMAND" | sed "s/[\\']/\\&/g")'"
+    # shellcheck disable=SC1003 # the quote is closed and reopened on purpose
+    command="'$(printf '%s' "$APP_COMMAND" | sed 's/[\\'\'']/\\&/g')'"
     gsettings set "$GNOME_BASE.custom-keybinding:$GNOME_ENTRY" name "Linux Capture Screenshot" &&
     gsettings set "$GNOME_BASE.custom-keybinding:$GNOME_ENTRY" command "$command" &&
     gsettings set "$GNOME_BASE.custom-keybinding:$GNOME_ENTRY" binding "Print"
