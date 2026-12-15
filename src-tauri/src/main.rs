@@ -2090,13 +2090,15 @@ fn main() {
         // up. A keybinding press runs its trigger; a plain relaunch (app menu,
         // dock) brings the main window back, e.g. from the tray.
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            // Never during a recording: the window, or the screenshot editor,
+            // would show up in the video
+            if capture_in_progress(app) {
+                return;
+            }
             if let Some(trigger) = argv.iter().find_map(|a| cli_trigger(a)) {
                 queue_external_trigger(trigger, app);
-            } else if !capture_in_progress(app) {
-                // A plain relaunch brings the window back, but never into a recording
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = show_and_focus(&window);
-                }
+            } else if let Some(window) = app.get_webview_window("main") {
+                let _ = show_and_focus(&window);
             }
         }))
         .plugin(tauri_plugin_shell::init())

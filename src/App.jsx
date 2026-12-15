@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { invoke } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
 import { useAppStore } from './store/appStore'
 import { TitleBar } from './components/ui/TitleBar'
 import { Toaster } from './components/ui/Toaster'
@@ -53,10 +54,14 @@ function App() {
   // System tray menu items run the same actions as the global shortcuts
   useTauriEvent('tray_action', (action) => SHORTCUT_ACTIONS[action]?.())
   // The Print Screen keybinding runs `linux-capture --screenshot`, possibly
-  // before the webview loaded. The event is only a nudge: both paths act on
+  // before the webview loaded. The event is only a nudge: a trigger queued
+  // before the listener was attached is consumed once it is, and both act on
   // what consume_external_trigger takes, so a trigger never runs twice.
-  useTauriEvent('external_trigger', runExternalTrigger)
-  useEffect(runExternalTrigger, [])
+  useEffect(() => {
+    const unlisten = listen('external_trigger', runExternalTrigger)
+    unlisten.then(runExternalTrigger).catch(() => {})
+    return () => { unlisten.then((fn) => fn()).catch(() => {}) }
+  }, [])
   // Tray Quit or the window manager's close button
   useTauriEvent('quit_requested', () => {
     invoke('acknowledge_quit_request').catch(() => {})
