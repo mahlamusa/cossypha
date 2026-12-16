@@ -4,6 +4,9 @@ import { notifyError } from './notify'
 /** Hide one of the app's windows (by Tauri label). */
 export const hideWindow = (label) => invoke('hide_window', { label })
 
+/** Show or clear the capture icon in the tray while a screenshot is taken. */
+export const setCaptureActive = (active) => invoke('set_capture_active', { active }).catch(() => {})
+
 /** Bring the main window back, reporting if that fails. */
 export async function restoreMainWindow() {
   try {

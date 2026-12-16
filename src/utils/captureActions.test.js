@@ -9,12 +9,13 @@ vi.mock('./fs', () => ({ buildOutputPath: vi.fn(), currentSettings: vi.fn() }))
 vi.mock('./notify', () => ({
   notifyError: vi.fn(), notifyInfo: vi.fn(), notifySuccess: vi.fn(), notifyWarning: vi.fn(), warnAboutError: vi.fn(),
 }))
-vi.mock('./windows', () => ({ hideWindow: vi.fn(), restoreMainWindow: vi.fn() }))
+vi.mock('./windows', () => ({ hideWindow: vi.fn(), restoreMainWindow: vi.fn(), setCaptureActive: vi.fn() }))
 
 const { invoke } = await import('@tauri-apps/api/core')
 const { buildOutputPath, currentSettings } = await import('./fs')
 const { notifyError } = await import('./notify')
 const { useAppStore } = await import('../store/appStore')
+const { setCaptureActive } = await import('./windows')
 const { takePrintScreenshot, takeScreenshot } = await import('./captureActions')
 
 const SCREEN = { id: 'HDMI-1', name: 'HDMI-1', x: 1920, y: 0, width: 1280, height: 1024 }
@@ -115,5 +116,27 @@ describe('takeScreenshot (button)', () => {
     await run(takeScreenshot)
     expect(captureCall()).toBeUndefined()
     expect(notifyError).toHaveBeenCalled()
+  })
+})
+
+describe('tray capture state', () => {
+  it('is shown while a screenshot is taken and cleared after', async () => {
+    currentSettings.mockResolvedValue(settings())
+    await run(takePrintScreenshot)
+    expect(setCaptureActive.mock.calls).toEqual([[true], [false]])
+  })
+
+  it('stays on while the region selector is open', async () => {
+    currentSettings.mockResolvedValue(settings())
+    useAppStore.setState({ captureMode: 'region' })
+    await run(takeScreenshot)
+    expect(captureCall()).toBe('show_region_selector')
+    expect(setCaptureActive.mock.calls).toEqual([[true]])
+  })
+
+  it('is cleared when the screenshot fails', async () => {
+    currentSettings.mockRejectedValue(new Error('no settings'))
+    await run(takeScreenshot)
+    expect(setCaptureActive.mock.calls).toEqual([[true], [false]])
   })
 })

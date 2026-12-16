@@ -12,7 +12,7 @@ import { countdownSeconds, hasUnsavedChanges, useSettingsStore } from '../store/
 import { buildOutputPath, currentSettings } from './fs'
 import { notifyError, notifyInfo, notifySuccess, notifyWarning, warnAboutError } from './notify'
 import { rawErrorMessage } from './errors'
-import { hideWindow, restoreMainWindow } from './windows'
+import { hideWindow, restoreMainWindow, setCaptureActive } from './windows'
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -148,6 +148,8 @@ async function captureScreenshot(printKey) {
   if (busy) return
   busy = true
   const app = useAppStore.getState()
+  let selectorOpen = false
+  setCaptureActive(true)
 
   try {
     const settings = await currentSettings()
@@ -156,6 +158,7 @@ async function captureScreenshot(printKey) {
 
     if (followMode && app.captureMode === 'region') {
       await openRegionSelector(app, 'screenshot')
+      selectorOpen = true // the selector clears the capture icon when it closes
       return
     }
 
@@ -181,6 +184,7 @@ async function captureScreenshot(printKey) {
     notifyError("Couldn't take the screenshot", err)
   } finally {
     busy = false
+    if (!selectorOpen) setCaptureActive(false)
   }
 }
 
