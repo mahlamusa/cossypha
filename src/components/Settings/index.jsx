@@ -24,9 +24,9 @@ export function Settings() {
       {/* Sidebar */}
       <aside className="w-64 border-r border-slate-200 dark:border-slate-800 flex flex-col bg-white dark:bg-background-dark/50">
         <div className="p-6">
-          <h1 className="text-xl font-bold tracking-tight text-accent">ScreenCapture</h1>
+          <h1 className="text-xl font-bold tracking-tight text-accent">Cossypha</h1>
           <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 uppercase tracking-widest font-semibold">
-            Linux Tool v2.0
+            Screen recorder
           </p>
         </div>
 

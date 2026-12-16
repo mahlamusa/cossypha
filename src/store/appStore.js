@@ -54,6 +54,8 @@ export const useAppStore = create(
       updateWebcamBackground: (patch) => set((state) => ({ webcamBackground: { ...state.webcamBackground, ...patch } })),
     }),
     {
+      // This name, 'screen-recorder-settings' (settingsStore) and the linuxCapture_*
+      // localStorage keys predate the rename to Cossypha; kept so saved settings still load
       name: 'linux-capture-app-state',
       // Only persist user preferences — never recording/ephemeral state
       partialize: (state) => ({

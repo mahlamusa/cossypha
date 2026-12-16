@@ -4,7 +4,7 @@ import { open as openUrl } from '@tauri-apps/plugin-shell'
 import { MaterialSymbol } from '../ui/MaterialSymbol'
 import { explainErrorShort } from '../../utils/errors'
 
-const REPO_URL = 'https://github.com/mahlamusa/screen-recorder'
+const REPO_URL = 'https://github.com/mahlamusa/cossypha'
 
 export function About() {
   const [version, setVersion] = useState(null)
@@ -30,7 +30,7 @@ export function About() {
   const links = [
     {
       title: 'Documentation',
-      description: 'Learn how to use Linux Capture with detailed guides and tutorials.',
+      description: 'Learn how to use Cossypha with detailed guides and tutorials.',
       icon: 'description',
       url: `${REPO_URL}#readme`,
     },
@@ -58,17 +58,15 @@ export function About() {
     <div className="p-8 max-w-4xl mx-auto">
       <div className="mb-10">
         <h2 className="text-4xl font-black text-slate-900 dark:text-slate-100 tracking-tight">About</h2>
-        <p className="text-slate-500 dark:text-slate-400 mt-2">Information about Linux Capture and its creators.</p>
+        <p className="text-slate-500 dark:text-slate-400 mt-2">Information about Cossypha and its creators.</p>
       </div>
 
       <div className="space-y-10">
         {/* App Info */}
         <section className="flex flex-col items-center text-center py-10">
-          <div className="size-24 bg-primary rounded-2xl flex items-center justify-center text-white shadow-2xl shadow-primary/30 mb-6">
-            <MaterialSymbol icon="videocam" className="text-5xl" />
-          </div>
-          <h3 className="text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">Linux Capture</h3>
-          <p className="text-slate-500 dark:text-slate-400 mt-2">Professional Screen Recording for Linux</p>
+          <img src="/favicon.svg" alt="Cossypha logo" className="size-24 rounded-2xl shadow-2xl shadow-primary/30 mb-6" />
+          <h3 className="text-3xl font-black text-slate-900 dark:text-slate-100 tracking-tight">Cossypha</h3>
+          <p className="text-slate-500 dark:text-slate-400 mt-2">Screen recorder, screenshot tool and video editor</p>
 
           <div className="mt-6 flex items-center gap-6">
             <div className="text-center">
@@ -149,7 +147,7 @@ export function About() {
             <div>
               <h4 className="font-semibold">License</h4>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                ScreenCapture (formerly Linux Capture) is released under the GNU General Public License v3.0. You are free to use, modify, and distribute this software under the terms of the license.
+                Cossypha is released under the GNU General Public License v3.0. You are free to use, modify, and distribute this software under the terms of the license.
               </p>
             </div>
           </div>

@@ -546,7 +546,7 @@ export async function requestQuit() {
     let confirmed
     try {
       confirmed = await ask(`${warnings.join('\n\n')}\n\nQuit anyway?`, {
-        title: 'Quit Linux Capture?', kind: 'warning', okLabel: 'Quit', cancelLabel: 'Cancel',
+        title: 'Quit Cossypha?', kind: 'warning', okLabel: 'Quit', cancelLabel: 'Cancel',
       })
     } catch {
       confirmed = window.confirm(`${warnings.join('\n\n')}\n\nQuit anyway?`)

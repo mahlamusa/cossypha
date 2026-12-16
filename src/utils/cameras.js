@@ -11,7 +11,7 @@ export function cameraProblem({ found, systemCameras, permissionError }) {
   if (permissionError === 'NotAllowedError') {
     return {
       message: 'Camera access was refused',
-      hint: 'If your desktop asked whether Linux Capture may use the camera, allow it. Otherwise check the camera privacy setting in your system settings, then click Refresh.',
+      hint: 'If your desktop asked whether Cossypha may use the camera, allow it. Otherwise check the camera privacy setting in your system settings, then click Refresh.',
     }
   }
   if (found > 0) return null
