@@ -2017,9 +2017,16 @@ fn set_selecting(app: &AppHandle, selecting: bool) {
 }
 
 /// The region selector calls this when it closes, whatever it was open for.
+/// A late call is ignored once the selector has been opened again.
 #[tauri::command]
 fn region_selector_closed(app: AppHandle) {
-    set_selecting(&app, false);
+    let reopened = app
+        .get_webview_window("region-selector")
+        .and_then(|w| w.is_visible().ok())
+        .unwrap_or(false);
+    if !reopened {
+        set_selecting(&app, false);
+    }
 }
 
 fn setup_tray(app: &AppHandle) -> tauri::Result<Tray> {

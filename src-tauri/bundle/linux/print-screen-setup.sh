@@ -206,7 +206,7 @@ xfce_remove() {
 # The Linux Capture helper's saved shortcuts (GNOME's own Print keys, the
 # previous XFCE command) are copied to the new marker folder unless that has
 # its own, so remove still restores what the user had before either app.
-# COPIED lists the copies, so a failed install can take them back.
+# COPIED lists the copied file names, so a failed install can take them back.
 COPIED=
 copy_old_saved() {
     local f
@@ -215,14 +215,14 @@ copy_old_saved() {
         [ -f "$f" ] || continue
         [ -e "$MARKER_DIR/${f##*/}" ] && continue
         mkdir -p "$MARKER_DIR" && cp -p "$f" "$MARKER_DIR/${f##*/}" &&
-            COPIED="$COPIED $MARKER_DIR/${f##*/}"
+            COPIED="$COPIED ${f##*/}"
     done
     return 0
 }
 
 forget_copies() {
     local f
-    for f in $COPIED; do rm -f "$f"; done
+    for f in $COPIED; do rm -f "$MARKER_DIR/$f"; done
     COPIED=
 }
 
@@ -386,11 +386,14 @@ run_as_user() {
     fi
 }
 
-# Every user whose config holds the install marker, logged in or not.
+# Every user whose config holds the install marker, or Linux Capture's if its
+# own removal did not run, logged in or not.
 remove_all_users() {
     local user home
     getent passwd | while IFS=: read -r user _ _ _ _ home _; do
-        [ -f "${home:-/nonexistent}/.config/cossypha/print-screen-installed" ] || continue
+        home=${home:-/nonexistent}
+        [ -f "$home/.config/cossypha/print-screen-installed" ] ||
+            [ -f "$home/.config/linux-capture/print-screen-installed" ] || continue
         run_as_user "$user" remove || true
     done
 }
