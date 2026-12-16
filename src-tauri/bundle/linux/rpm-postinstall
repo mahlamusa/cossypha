@@ -4,8 +4,8 @@
 # how to rebind it; keys are never bound from this root script.
 old_binding_found() {
     getent passwd | cut -d: -f6 | while IFS= read -r home; do
-        # The folder, not its marker: on a deb upgrade the old package's
-        # prerm undoes the binding and deletes the marker before this runs
+        # The folder, not its marker, matching the deb script (where the old
+        # prerm deletes the marker first); here the old %preun runs after this
         if [ -d "${home:-/nonexistent}/.config/linux-capture" ]; then
             echo yes
             break
@@ -13,10 +13,11 @@ old_binding_found() {
     done
 }
 
-if [ -n "$(old_binding_found)" ]; then
+# Only on a fresh install ($1 = 1), which includes replacing linux-capture
+if [ "$1" = "1" ] && [ -n "$(old_binding_found)" ]; then
     echo ""
-    # shellcheck disable=SC2016 # the backticks are literal text, not a command
-    printf '%s\n' 'If you had bound Print Screen to Linux Capture, run `sh /usr/share/cossypha/print-screen-setup.sh install` as your desktop user to bind it to Cossypha.'
+    echo "If you had bound Print Screen to Linux Capture, run"
+    echo "\`sh /usr/share/cossypha/print-screen-setup.sh install\` as your desktop user to bind it to Cossypha."
 elif [ "$1" = "1" ]; then
     echo ""
     echo "Optional: make the Print Screen key open Cossypha by running,"

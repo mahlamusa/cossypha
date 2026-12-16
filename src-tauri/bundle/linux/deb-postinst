@@ -20,11 +20,12 @@ old_binding_found() {
     done
 }
 
-if [ "${1:-}" = "configure" ]; then
+# Only on a fresh install ($2 empty), which includes replacing linux-capture
+if [ "${1:-}" = "configure" ] && [ -z "${2:-}" ]; then
     if [ -n "$(old_binding_found)" ]; then
-        # shellcheck disable=SC2016 # the backticks are literal text, not a command
-        printf '%s\n' 'If you had bound Print Screen to Linux Capture, run `sh /usr/share/cossypha/print-screen-setup.sh install` as your desktop user to bind it to Cossypha.'
-    elif [ -z "${2:-}" ]; then
+        echo "If you had bound Print Screen to Linux Capture, run"
+        echo "\`sh $SETUP install\` as your desktop user to bind it to Cossypha."
+    else
         echo "Optional: make the Print Screen key open Cossypha by running,"
         echo "as your desktop user: sh $SETUP install"
     fi
