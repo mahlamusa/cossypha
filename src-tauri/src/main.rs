@@ -2187,6 +2187,18 @@ fn main() {
                     tauri::WindowEvent::Destroyed => quit_now(window.app_handle()),
                     _ => {}
                 }
+            } else if window.label() == "region-selector" {
+                // Alt+F4 on the selector: cancel it like Escape does, keeping
+                // the window for next time and clearing the capture icon
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = window.hide();
+                    let app = window.app_handle();
+                    set_capture_active(app.clone(), false);
+                    if let Ok(main) = self::window(app, "main") {
+                        let _ = show_and_focus(&main);
+                    }
+                }
             }
         })
         .invoke_handler(tauri::generate_handler![

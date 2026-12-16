@@ -133,4 +133,10 @@ describe('tray capture state', () => {
     expect(captureCall()).toBe('show_region_selector')
     expect(setCaptureActive.mock.calls).toEqual([[true]])
   })
+
+  it('is cleared when the screenshot fails', async () => {
+    currentSettings.mockRejectedValue(new Error('no settings'))
+    await run(takeScreenshot)
+    expect(setCaptureActive.mock.calls).toEqual([[true], [false]])
+  })
 })
