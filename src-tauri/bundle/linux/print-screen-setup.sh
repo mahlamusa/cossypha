@@ -130,27 +130,31 @@ gnome_key_is_default() {
 # Take Print out of GNOME's own screenshot shortcuts, saving each original
 # value once so remove can put it back (an empty save means the default).
 gnome_release_print() {
-    local pair schema key saved value new
+    local pair schema key saved value new created
     for pair in $GNOME_PRINT_KEYS; do
         schema=${pair%%:*}
         key=${pair#*:}
         saved="$MARKER_DIR/saved.$schema.$key"
-        [ -f "$saved" ] && continue
         value=$(gsettings get "$schema" "$key" 2>/dev/null) || continue
         case "$value" in
             *"'Print'"*) ;;
             *) continue ;;
         esac
-        mkdir -p "$MARKER_DIR"
-        if gnome_key_is_default "$schema" "$key"; then
-            : > "$saved"
-        else
-            printf '%s' "$value" > "$saved"
+        # Keep an existing save: it holds the value from before any binding
+        created=
+        if [ ! -f "$saved" ]; then
+            mkdir -p "$MARKER_DIR"
+            if gnome_key_is_default "$schema" "$key"; then
+                : > "$saved"
+            else
+                printf '%s' "$value" > "$saved"
+            fi
+            created=1
         fi
         new=$(printf '%s' "$value" | sed "s/'Print', //; s/, 'Print'//; s/'Print'//")
         [ -n "$new" ] || new="''"
         if ! gsettings set "$schema" "$key" "$new"; then
-            rm -f "$saved"
+            [ -z "$created" ] || rm -f "$saved"
             return 1
         fi
     done
@@ -199,24 +203,37 @@ xfce_remove() {
     fi
 }
 
-# Clean up after the Linux Capture helper. Its saved shortcuts (GNOME's own
-# Print keys, the previous XFCE command) move to the new marker folder unless
-# that already has its own, so remove still restores what the user had before
-# either app. The old GNOME entry points at a binary that no longer exists.
-migrate_old_install() {
+# The Linux Capture helper's saved shortcuts (GNOME's own Print keys, the
+# previous XFCE command) are copied to the new marker folder unless that has
+# its own, so remove still restores what the user had before either app.
+# COPIED lists the copied file names, so a failed install can take them back.
+COPIED=
+copy_old_saved() {
     local f
-    if [ -d "$OLD_MARKER_DIR" ]; then
-        for f in "$OLD_MARKER_DIR"/saved.* "$OLD_MARKER_DIR/print-screen-installed.xfce"; do
-            [ -f "$f" ] || continue
-            [ -e "$MARKER_DIR/${f##*/}" ] && continue
-            mkdir -p "$MARKER_DIR" && mv "$f" "$MARKER_DIR/${f##*/}"
-        done
-        rm -rf "$OLD_MARKER_DIR"
-    fi
-    if command -v gsettings >/dev/null 2>&1; then
-        gnome_drop_entry "$OLD_GNOME_ENTRY"
-    fi
+    [ -d "$OLD_MARKER_DIR" ] || return 0
+    for f in "$OLD_MARKER_DIR"/saved.* "$OLD_MARKER_DIR/print-screen-installed.xfce"; do
+        [ -f "$f" ] || continue
+        [ -e "$MARKER_DIR/${f##*/}" ] && continue
+        mkdir -p "$MARKER_DIR" && cp -p "$f" "$MARKER_DIR/${f##*/}" &&
+            COPIED="$COPIED ${f##*/}"
+    done
     return 0
+}
+
+forget_copies() {
+    local f
+    for f in $COPIED; do rm -f "$MARKER_DIR/$f"; done
+    COPIED=
+}
+
+# Drop the Linux Capture helper's state, once this script's own binding (or
+# its removal) has succeeded. Its GNOME entry points at a binary that no
+# longer exists.
+drop_old_install() {
+    if command -v gsettings >/dev/null 2>&1; then
+        gnome_drop_entry "$OLD_GNOME_ENTRY" || return 1
+    fi
+    rm -rf "$OLD_MARKER_DIR"
 }
 
 user_install() {
@@ -236,13 +253,14 @@ user_install() {
         say "so Print was left with the desktop's own screenshot tool."
         return 1
     fi
-    migrate_old_install
+    copy_old_saved
     de=$(detect_desktop "${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-}}")
     case "$de" in
         gnome)
             # Marker first, so remove-all-users also undoes a half-finished install
             mkdir -p "$MARKER_DIR"; touch "$MARKER"
             if gnome_install; then
+                drop_old_install || true
                 if gnome_release_print; then
                     say "Print Screen now opens Cossypha (custom gsettings keybinding)."
                 else
@@ -252,20 +270,21 @@ user_install() {
             else
                 say "Could not set the GNOME keybinding (gsettings failed), so"
                 say "Print was left alone."
-                gnome_remove; rm -f "$MARKER"
+                gnome_remove; rm -f "$MARKER"; forget_copies
                 return 1
             fi
             ;;
         xfce)
             if command -v xfconf-query >/dev/null 2>&1 && xfce_install; then
                 touch "$MARKER"
+                drop_old_install || true
                 say "Print Screen now opens Cossypha (XFCE keyboard shortcut)."
             else
                 say "Could not set the XFCE shortcut."
-                manual_hint "xfce"; return 1
+                forget_copies; manual_hint "xfce"; return 1
             fi
             ;;
-        *) manual_hint "$de"; return 2 ;;
+        *) forget_copies; manual_hint "$de"; return 2 ;;
     esac
 }
 
@@ -274,6 +293,7 @@ user_install() {
 # On failure the marker and saved values stay, so remove can be run again.
 user_remove() {
     local failed=0
+    copy_old_saved
     if command -v gsettings >/dev/null 2>&1; then
         gnome_remove || failed=1
         gnome_restore_print || failed=1
@@ -281,6 +301,7 @@ user_remove() {
     if command -v xfconf-query >/dev/null 2>&1; then
         xfce_remove || failed=1
     fi
+    [ "$failed" = 1 ] || drop_old_install || failed=1
     if [ "$failed" = 1 ]; then
         say "Could not restore every Print Screen binding; run '$0 remove' again"
         say "from your desktop session."
@@ -365,11 +386,14 @@ run_as_user() {
     fi
 }
 
-# Every user whose config holds the install marker, logged in or not.
+# Every user whose config holds the install marker, or Linux Capture's if its
+# own removal did not run, logged in or not.
 remove_all_users() {
     local user home
     getent passwd | while IFS=: read -r user _ _ _ _ home _; do
-        [ -f "${home:-/nonexistent}/.config/cossypha/print-screen-installed" ] || continue
+        home=${home:-/nonexistent}
+        [ -f "$home/.config/cossypha/print-screen-installed" ] ||
+            [ -f "$home/.config/linux-capture/print-screen-installed" ] || continue
         run_as_user "$user" remove || true
     done
 }

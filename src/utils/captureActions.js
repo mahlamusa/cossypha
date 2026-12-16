@@ -148,7 +148,6 @@ async function captureScreenshot(printKey) {
   if (busy) return
   busy = true
   const app = useAppStore.getState()
-  let selectorOpen = false
   setCaptureActive(true)
 
   try {
@@ -158,7 +157,6 @@ async function captureScreenshot(printKey) {
 
     if (followMode && app.captureMode === 'region') {
       await openRegionSelector(app, 'screenshot')
-      selectorOpen = true // the selector clears the capture icon when it closes
       return
     }
 
@@ -184,7 +182,7 @@ async function captureScreenshot(printKey) {
     notifyError("Couldn't take the screenshot", err)
   } finally {
     busy = false
-    if (!selectorOpen) setCaptureActive(false)
+    setCaptureActive(false)
   }
 }
 

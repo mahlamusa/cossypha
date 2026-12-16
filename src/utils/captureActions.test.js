@@ -9,7 +9,7 @@ vi.mock('./fs', () => ({ buildOutputPath: vi.fn(), currentSettings: vi.fn() }))
 vi.mock('./notify', () => ({
   notifyError: vi.fn(), notifyInfo: vi.fn(), notifySuccess: vi.fn(), notifyWarning: vi.fn(), warnAboutError: vi.fn(),
 }))
-vi.mock('./windows', () => ({ hideWindow: vi.fn(), restoreMainWindow: vi.fn(), setCaptureActive: vi.fn() }))
+vi.mock('./windows', () => ({ hideWindow: vi.fn(), restoreMainWindow: vi.fn(), setCaptureActive: vi.fn(), regionSelectorClosed: vi.fn() }))
 
 const { invoke } = await import('@tauri-apps/api/core')
 const { buildOutputPath, currentSettings } = await import('./fs')
@@ -126,12 +126,12 @@ describe('tray capture state', () => {
     expect(setCaptureActive.mock.calls).toEqual([[true], [false]])
   })
 
-  it('stays on while the region selector is open', async () => {
+  it('is cleared once the region selector is open, which the backend tracks', async () => {
     currentSettings.mockResolvedValue(settings())
     useAppStore.setState({ captureMode: 'region' })
     await run(takeScreenshot)
     expect(captureCall()).toBe('show_region_selector')
-    expect(setCaptureActive.mock.calls).toEqual([[true]])
+    expect(setCaptureActive.mock.calls).toEqual([[true], [false]])
   })
 
   it('is cleared when the screenshot fails', async () => {

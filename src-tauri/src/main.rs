@@ -779,6 +779,7 @@ async fn show_region_selector(
         .map_err(|e| e.to_string())?;
     window.set_always_on_top(true).map_err(|e| e.to_string())?;
     show_and_focus(&window)?;
+    set_selecting(&app, purpose == "screenshot");
     let _ = window.emit(
         "region_selector_opened",
         RegionSelectorOpened { purpose, screen_x: area.x, screen_y: area.y, background },
@@ -1965,8 +1966,11 @@ struct Tray {
     status: MenuItem<tauri::Wry>,
     start_stop: MenuItem<tauri::Wry>,
     pause_resume: MenuItem<tauri::Wry>,
-    /// True while a screenshot is being taken or its region chosen.
-    capturing: std::sync::atomic::AtomicBool,
+    /// How many screenshots are being taken (a Print shot can run while
+    /// another one is waiting in the region selector).
+    capturing: Mutex<u32>,
+    /// True while the region selector is open for a screenshot.
+    selecting: std::sync::atomic::AtomicBool,
 }
 
 /// What the app is doing, as the tray icon shows it. Each state has its own
@@ -1991,14 +1995,38 @@ impl TrayState {
     }
 }
 
-/// The screenshot flow turns the capture state on when it starts (or opens
-/// the region selector) and off when it ends.
+/// The screenshot flow calls this with `true` when a capture starts and
+/// `false` when it ends; the tray shows the capture state meanwhile.
 #[tauri::command]
 fn set_capture_active(app: AppHandle, active: bool) {
     if let Some(tray) = app.try_state::<Tray>() {
-        tray.capturing.store(active, std::sync::atomic::Ordering::Relaxed);
+        if let Ok(mut count) = tray.capturing.lock() {
+            *count = if active { *count + 1 } else { count.saturating_sub(1) };
+        }
     }
     refresh_tray(&app);
+}
+
+/// Whether the region selector is open for a screenshot, which the tray also
+/// shows as the capture state.
+fn set_selecting(app: &AppHandle, selecting: bool) {
+    if let Some(tray) = app.try_state::<Tray>() {
+        tray.selecting.store(selecting, std::sync::atomic::Ordering::Relaxed);
+    }
+    refresh_tray(app);
+}
+
+/// The region selector calls this when it closes, whatever it was open for.
+/// A late call is ignored once the selector has been opened again.
+#[tauri::command]
+fn region_selector_closed(app: AppHandle) {
+    let reopened = app
+        .get_webview_window("region-selector")
+        .and_then(|w| w.is_visible().ok())
+        .unwrap_or(false);
+    if !reopened {
+        set_selecting(&app, false);
+    }
 }
 
 fn setup_tray(app: &AppHandle) -> tauri::Result<Tray> {
@@ -2038,7 +2066,8 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<Tray> {
         status,
         start_stop,
         pause_resume,
-        capturing: std::sync::atomic::AtomicBool::new(false),
+        capturing: Mutex::new(0),
+        selecting: std::sync::atomic::AtomicBool::new(false),
     })
 }
 
@@ -2060,7 +2089,9 @@ fn refresh_tray(app: &AppHandle) {
     let paused = guard.paused_at.is_some();
     let busy = guard.busy;
     drop(guard);
-    if tray.capturing.load(std::sync::atomic::Ordering::Relaxed) {
+    if tray.capturing.lock().is_ok_and(|count| *count > 0)
+        || tray.selecting.load(std::sync::atomic::Ordering::Relaxed)
+    {
         picture = TrayState::Capture;
     }
 
@@ -2200,7 +2231,7 @@ fn main() {
                     api.prevent_close();
                     let _ = window.hide();
                     let app = window.app_handle();
-                    set_capture_active(app.clone(), false);
+                    set_selecting(app, false);
                     if let Ok(main) = self::window(app, "main") {
                         let _ = show_and_focus(&main);
                     }
@@ -2217,6 +2248,7 @@ fn main() {
             move_file,
             show_region_selector,
             set_capture_active,
+            region_selector_closed,
             show_screenshot_editor,
             hide_window,
             start_recording,
