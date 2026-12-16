@@ -1,6 +1,6 @@
 # rpm %post — non-interactive. Point the user at the opt-in helper instead of
 # asking questions (GUI package managers run scriptlets without a terminal).
-# If a user may have bound Print to Linux Capture (this app's old name), say
+# If a user may have bound Print with an earlier version (0.1.x), say
 # how to rebind it; keys are never bound from this root script.
 old_binding_found() {
     getent passwd | cut -d: -f6 | while IFS= read -r home; do
@@ -13,10 +13,10 @@ old_binding_found() {
     done
 }
 
-# Only on a fresh install ($1 = 1), which includes replacing linux-capture
+# Only on a fresh install ($1 = 1), which includes replacing the 0.1.x package
 if [ "$1" = "1" ] && [ -n "$(old_binding_found)" ]; then
     echo ""
-    echo "If you had bound Print Screen to Linux Capture, run"
+    echo "If you had bound Print Screen in an earlier version, run"
     echo "\`sh /usr/share/cossypha/print-screen-setup.sh install\` as your desktop user to bind it to Cossypha."
 elif [ "$1" = "1" ]; then
     echo ""

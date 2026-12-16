@@ -2,7 +2,7 @@
 
 **A cross-platform screen recorder, screenshot tool, and video editor for the desktop** — built with Tauri v2 (Rust) and React. Record your screen, a window, or a custom region with system audio and microphone, overlay your webcam, then trim, caption, and export — all in one app.
 
-> Formerly **Linux Capture**. Currently available for **Linux** (X11/XWayland); **Windows support is in progress** — see the [roadmap](#roadmap).
+> Currently available for **Linux** (X11/XWayland); **Windows support is in progress** — see the [roadmap](#roadmap).
 
 [![CI](https://github.com/mahlamusa/cossypha/actions/workflows/ci.yml/badge.svg)](https://github.com/mahlamusa/cossypha/actions/workflows/ci.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
@@ -101,7 +101,7 @@ switching that desktop to a Wayland session.
   ```
 - **AppImage / running from source** — run the helper from a checkout and
   point `COSSYPHA_BIN` at the AppImage or the built binary (absolute
-  path; the old `LINUX_CAPTURE_BIN` still works for one release):
+  path):
   ```bash
   COSSYPHA_BIN=$HOME/Applications/Cossypha_0.2.0_amd64.AppImage \
     sh src-tauri/bundle/linux/print-screen-setup.sh install   # undo: ... remove
@@ -141,10 +141,10 @@ scripts/fetch-ffmpeg.sh [--check]   # pinned Windows ffmpeg + SHA256 verify
 `fetch-ffmpeg.sh` downloads the build pinned in `src-tauri/windows/ffmpeg.*`,
 verifies its SHA256 and extracts `ffmpeg.exe`/`ffprobe.exe` for NSIS bundling.
 
-## Upgrading from Linux Capture
+## Upgrading from 0.1.x
 
-- **Quit Linux Capture first**, including from the tray, before you start
-  Cossypha for the first time.
+- **Quit the old version first**, including from the tray, before you start
+  0.2.0 for the first time.
 - **Settings carry over.** On first launch Cossypha copies your settings,
   UI state, saved region and camera choice from `~/.config/com.linux-capture.app` and
   `~/.local/share/com.linux-capture.app`. The old folders are kept; you can
@@ -152,9 +152,9 @@ verifies its SHA256 and extracts `ffmpeg.exe`/`ffprobe.exe` for NSIS bundling.
 - **If the copy fails**, Cossypha starts with defaults. Quit it, delete
   `~/.config/app.cossypha.desktop` and `~/.local/share/app.cossypha.desktop`,
   and start it again.
-- **.deb / .rpm** — the `cossypha` package replaces the `linux-capture`
-  package. Removing the old package also removes its Print Screen binding. If
-  you had bound Print to Linux Capture, rebind it by running the helper's
+- **.deb / .rpm** — the `cossypha` package replaces the 0.1.x package.
+  Removing the old package also removes its Print Screen binding. If you had
+  bound Print in 0.1.x, rebind it by running the helper's
   `install` as your desktop user:
   ```bash
   sh /usr/share/cossypha/print-screen-setup.sh install

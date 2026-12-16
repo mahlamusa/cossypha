@@ -1,8 +1,8 @@
 //! Carries a user's settings over from the app's old identifier.
 //!
-//! The app was renamed from Linux Capture to Cossypha, which changed the
-//! identifier and with it the config folder (settings.json) and the WebView's
-//! data folder (localStorage). This copies each old folder to its new path once,
+//! Version 0.2.0 changed the app identifier, and with it the config folder
+//! (settings.json) and the WebView's data folder (localStorage). This copies
+//! each old folder to its new path once,
 //! before any window opens: WebKitGTK opens its localStorage database when the
 //! webview starts. The old folders are kept so a downgrade still works.
 

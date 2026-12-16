@@ -2,7 +2,7 @@
 # postinst: non-interactive. On a fresh install, point the user at the opt-in
 # helper instead of asking (a prompt would stall scripted `apt-get -y` runs).
 # The binding lives in each user's desktop settings, so upgrades leave it be.
-# If a user may have bound Print to Linux Capture (this app's old name), say
+# If a user may have bound Print with an earlier version (0.1.x), say
 # how to rebind it; keys are never bound from this root script.
 
 set -e
@@ -20,10 +20,10 @@ old_binding_found() {
     done
 }
 
-# Only on a fresh install ($2 empty), which includes replacing linux-capture
+# Only on a fresh install ($2 empty), which includes replacing the 0.1.x package
 if [ "${1:-}" = "configure" ] && [ -z "${2:-}" ]; then
     if [ -n "$(old_binding_found)" ]; then
-        echo "If you had bound Print Screen to Linux Capture, run"
+        echo "If you had bound Print Screen in an earlier version, run"
         echo "\`sh $SETUP install\` as your desktop user to bind it to Cossypha."
     else
         echo "Optional: make the Print Screen key open Cossypha by running,"

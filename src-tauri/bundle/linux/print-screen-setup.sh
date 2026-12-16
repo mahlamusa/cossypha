@@ -9,12 +9,12 @@
 #                                                installed it, logged in or not
 #
 # The binding runs $COSSYPHA_BIN --screenshot (default /usr/bin/cossypha);
-# set it to an absolute path for an AppImage or a source build. The old
-# LINUX_CAPTURE_BIN is still read as a fallback. Wayland sessions are refused:
+# set it to an absolute path for an AppImage or a source build (the 0.1.x
+# variable LINUX_CAPTURE_BIN is still read as a fallback). Wayland sessions are refused:
 # the app captures through X11.
 #
-# The app was called Linux Capture before. install also cleans up after it for
-# the current user: it drops the old linux-capture-screenshot GNOME entry and
+# install also cleans up after the 0.1.x helper for the current user: it
+# drops the old linux-capture-screenshot GNOME entry and
 # the old ~/.config/linux-capture/ marker folder, carrying over the saved
 # shortcuts so remove can still give Print back to the desktop.
 #
@@ -203,7 +203,7 @@ xfce_remove() {
     fi
 }
 
-# The Linux Capture helper's saved shortcuts (GNOME's own Print keys, the
+# The 0.1.x helper's saved shortcuts (GNOME's own Print keys, the
 # previous XFCE command) are copied to the new marker folder unless that has
 # its own, so remove still restores what the user had before either app.
 # COPIED lists the copied file names, so a failed install can take them back.
@@ -226,7 +226,7 @@ forget_copies() {
     COPIED=
 }
 
-# Drop the Linux Capture helper's state, once this script's own binding (or
+# Drop the 0.1.x helper's state, once this script's own binding (or
 # its removal) has succeeded. Its GNOME entry points at a binary that no
 # longer exists.
 drop_old_install() {
@@ -386,8 +386,8 @@ run_as_user() {
     fi
 }
 
-# Every user whose config holds the install marker, or Linux Capture's if its
-# own removal did not run, logged in or not.
+# Every user whose config holds the install marker, or the 0.1.x marker if
+# its own removal did not run, logged in or not.
 remove_all_users() {
     local user home
     getent passwd | while IFS=: read -r user _ _ _ _ home _; do

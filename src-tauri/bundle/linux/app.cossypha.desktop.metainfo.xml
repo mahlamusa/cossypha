@@ -69,8 +69,8 @@
   <releases>
     <release version="0.2.0" date="2026-12-16">
       <description>
-        <p>Linux Capture is now Cossypha: new name, new logo and new package
-        name. Settings, the saved region and the camera choice carry over.</p>
+        <p>New name, new logo and new package name. Settings, the saved region
+        and the camera choice carry over.</p>
       </description>
     </release>
   </releases>

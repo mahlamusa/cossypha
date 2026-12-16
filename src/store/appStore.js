@@ -55,7 +55,7 @@ export const useAppStore = create(
     }),
     {
       // This name, 'screen-recorder-settings' (settingsStore) and the linuxCapture_*
-      // localStorage keys predate the rename to Cossypha; kept so saved settings still load
+      // localStorage keys predate 0.2.0; kept so saved settings still load
       name: 'linux-capture-app-state',
       // Only persist user preferences — never recording/ephemeral state
       partialize: (state) => ({
