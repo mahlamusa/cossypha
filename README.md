@@ -1,15 +1,21 @@
-# ScreenCapture
+# Cossypha
 
 **A cross-platform screen recorder, screenshot tool, and video editor for the desktop** — built with Tauri v2 (Rust) and React. Record your screen, a window, or a custom region with system audio and microphone, overlay your webcam, then trim, caption, and export — all in one app.
 
-> Formerly **Linux Capture**. Currently available for **Linux** (X11/XWayland); **Windows support is in progress** — see the [roadmap](#roadmap). The name *ScreenCapture* is an interim brand.
+> Formerly **Linux Capture**. Currently available for **Linux** (X11/XWayland); **Windows support is in progress** — see the [roadmap](#roadmap).
 
-[![CI](https://github.com/mahlamusa/screen-recorder/actions/workflows/ci.yml/badge.svg)](https://github.com/mahlamusa/screen-recorder/actions/workflows/ci.yml)
+[![CI](https://github.com/mahlamusa/cossypha/actions/workflows/ci.yml/badge.svg)](https://github.com/mahlamusa/cossypha/actions/workflows/ci.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20(planned)-lightgrey)]()
 [![Built with Tauri](https://img.shields.io/badge/built%20with-Tauri%20v2-24C8D8)](https://tauri.app)
 
 ---
+
+## Why "Cossypha"?
+
+*Cossypha* (KOSS-ih-fuh) is the scientific name of the African robin-chats, a group of songbirds found in gardens and forests across Africa. The name comes from the Ancient Greek *kossyphos*, "blackbird", and was given to the genus in 1825.
+
+Robin-chats are some of Africa's best mimics. The red-capped robin-chat copies the songs of around 40 other bird species, and can even reproduce two birds singing a duet. The chorister robin-chat copies dogs, people and car alarms. A bird that hears something and plays it back faithfully seemed the right namesake for an app that records your screen and audio and plays them back.
 
 ## Features
 
@@ -83,7 +89,7 @@ installable artifacts are copied to the gitignored `releases/` folder.
 ### Print Screen as the screenshot key (optional)
 
 The packages ship a standalone helper, `print-screen-setup.sh`, that binds the
-**Print** key to `linux-capture --screenshot` (launching the app if needed).
+**Print** key to `cossypha --screenshot` (launching the app if needed).
 X11 sessions only: on Wayland the helper leaves Print with the desktop. The
 binding belongs to your user, not the session, so run `remove` before
 switching that desktop to a Wayland session.
@@ -91,13 +97,13 @@ switching that desktop to a Wayland session.
 - **.deb / .rpm** — the install never asks; it prints how to opt in. Off by
   default; each user opts in (or out) with:
   ```bash
-  sh /usr/share/linux-capture/print-screen-setup.sh install   # undo: ... remove
+  sh /usr/share/cossypha/print-screen-setup.sh install   # undo: ... remove
   ```
 - **AppImage / running from source** — run the helper from a checkout and
-  point `LINUX_CAPTURE_BIN` at the AppImage or the built binary (absolute
-  path):
+  point `COSSYPHA_BIN` at the AppImage or the built binary (absolute
+  path; the old `LINUX_CAPTURE_BIN` still works for one release):
   ```bash
-  LINUX_CAPTURE_BIN=$HOME/Applications/Linux_Capture.AppImage \
+  COSSYPHA_BIN=$HOME/Applications/Cossypha_0.2.0_amd64.AppImage \
     sh src-tauri/bundle/linux/print-screen-setup.sh install   # undo: ... remove
   ```
   The helper refuses to bind Print to a path that isn't executable. Run
@@ -124,7 +130,7 @@ of this system keybinding.
 ### Release tooling
 
 Standalone scripts extracted from the Windows-support release pipeline
-([#9](https://github.com/mahlamusa/screen-recorder/issues/9)) — usable locally
+([#9](https://github.com/mahlamusa/cossypha/issues/9)) — usable locally
 and in CI:
 
 ```bash
@@ -134,6 +140,29 @@ scripts/fetch-ffmpeg.sh [--check]   # pinned Windows ffmpeg + SHA256 verify
 
 `fetch-ffmpeg.sh` downloads the build pinned in `src-tauri/windows/ffmpeg.*`,
 verifies its SHA256 and extracts `ffmpeg.exe`/`ffprobe.exe` for NSIS bundling.
+
+## Upgrading from Linux Capture
+
+- **Quit Linux Capture first**, including from the tray, before you start
+  Cossypha for the first time.
+- **Settings carry over.** On first launch Cossypha copies your settings,
+  UI state, saved region and camera choice from `~/.config/com.linux-capture.app` and
+  `~/.local/share/com.linux-capture.app`. The old folders are kept; you can
+  delete them once you are happy.
+- **If the copy fails**, Cossypha starts with defaults. Quit it, delete
+  `~/.config/app.cossypha.desktop` and `~/.local/share/app.cossypha.desktop`,
+  and start it again.
+- **.deb / .rpm** — the `cossypha` package replaces the `linux-capture`
+  package. Removing the old package also removes its Print Screen binding. If
+  you had bound Print to Linux Capture, rebind it by running the helper's
+  `install` as your desktop user:
+  ```bash
+  sh /usr/share/cossypha/print-screen-setup.sh install
+  ```
+- **AppImage** — the file is now named `Cossypha_<version>_amd64.AppImage`,
+  and the Print Screen helper reads `COSSYPHA_BIN` (see
+  [Print Screen](#print-screen-as-the-screenshot-key-optional)). Run its
+  `install` again to point Print at the new file.
 
 ## Testing
 
@@ -165,13 +194,13 @@ scripts/              Setup, integration-test and release-tooling scripts
 - [x] Linux screen/window/region recording with audio
 - [x] Screenshot + video editors
 - [x] Webcam overlay with background effects
-- [ ] **Windows support with full feature parity** — tracked in [#9](https://github.com/mahlamusa/screen-recorder/issues/9) (full specification embedded in the issue)
+- [ ] **Windows support with full feature parity** — tracked in [#9](https://github.com/mahlamusa/cossypha/issues/9) (full specification embedded in the issue)
 - [ ] Tag-driven releases: Windows NSIS installer + Linux packages + auto-updater
 - [ ] SignPath code signing for Windows builds
 
 ## Contributing
 
-Issues and pull requests are welcome. Please run `npm test` and `cargo test` before submitting, and keep Linux behavior intact when touching platform code (see the Windows spec in [#9](https://github.com/mahlamusa/screen-recorder/issues/9) for the platform-abstraction direction).
+Issues and pull requests are welcome. Please run `npm test` and `cargo test` before submitting, and keep Linux behavior intact when touching platform code (see the Windows spec in [#9](https://github.com/mahlamusa/cossypha/issues/9) for the platform-abstraction direction).
 
 ## License
 
