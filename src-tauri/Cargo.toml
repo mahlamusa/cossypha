@@ -2,7 +2,7 @@
 name = "cossypha"
 version = "0.1.0"
 description = "Record your screen, take screenshots and edit videos"
-authors = ["Lindeni Mahlalela"]
+authors = ["Lindeni Mahlalela <mahlamusa@gmail.com>"]
 license = "GPL-3.0-only"
 repository = "https://github.com/mahlamusa/cossypha"
 homepage = "https://github.com/mahlamusa/cossypha"
