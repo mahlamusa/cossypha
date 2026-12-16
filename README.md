@@ -103,7 +103,7 @@ switching that desktop to a Wayland session.
   point `COSSYPHA_BIN` at the AppImage or the built binary (absolute
   path):
   ```bash
-  COSSYPHA_BIN=$HOME/Applications/Cossypha_0.2.0_amd64.AppImage \
+  COSSYPHA_BIN=$HOME/Applications/Cossypha_0.1.0_amd64.AppImage \
     sh src-tauri/bundle/linux/print-screen-setup.sh install   # undo: ... remove
   ```
   The helper refuses to bind Print to a path that isn't executable. Run

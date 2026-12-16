@@ -1,6 +1,6 @@
 [package]
 name = "cossypha"
-version = "0.2.0"
+version = "0.1.0"
 description = "Record your screen, take screenshots and edit videos"
 authors = ["Lindeni Mahlalela"]
 license = "GPL-3.0-only"

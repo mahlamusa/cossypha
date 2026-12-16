@@ -67,7 +67,7 @@
   <content_rating type="oars-1.1" />
 
   <releases>
-    <release version="0.2.0" date="2026-12-16">
+    <release version="0.1.0" date="2026-12-16">
       <description>
         <p>First release: screen and region recording with audio and a webcam
         overlay, screenshots, a video editor, and a tray icon that shows
