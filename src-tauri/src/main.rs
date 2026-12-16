@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod media_server;
+#[cfg(target_os = "linux")]
+mod migrate;
 mod video;
 mod x11;
 
@@ -320,7 +322,7 @@ fn tail_lines(text: &str, n: usize) -> String {
 }
 
 fn ffmpeg_log_path() -> PathBuf {
-    std::env::temp_dir().join("linux-capture-ffmpeg.log")
+    std::env::temp_dir().join("cossypha-ffmpeg.log")
 }
 
 fn read_ffmpeg_log_tail() -> String {
@@ -761,7 +763,7 @@ async fn show_region_selector(
 
     // Capture the monitor before the selector covers it (best effort)
     let background = blocking(move || {
-        let path = std::env::temp_dir().join("linux-capture-region-backdrop.png");
+        let path = std::env::temp_dir().join("cossypha-region-backdrop.png");
         let path_str = path.to_string_lossy().to_string();
         let args = screenshot_args(area.x, area.y, area.width, area.height, false, &path_str);
         Ok(run_ffmpeg_capture(&args, "Region backdrop").ok().map(|_| path_str))
@@ -1559,7 +1561,7 @@ async fn write_image_file(request: tauri::ipc::Request<'_>) -> Result<String, St
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
     let path = if encoded.is_empty() {
-        std::env::temp_dir().join("linux-capture-clipboard.png")
+        std::env::temp_dir().join("cossypha-clipboard.png")
     } else {
         expand_home(&percent_decode(encoded))
     };
@@ -2023,7 +2025,7 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<Tray> {
     let icon = tauri::tray::TrayIconBuilder::with_id("main")
         .icon(TrayState::Idle.image())
         .menu(&menu)
-        .tooltip("Linux Capture")
+        .tooltip("Cossypha")
         .on_menu_event(|app, event| match event.id().as_ref() {
             "quit" => request_quit(app),
             action => {
@@ -2046,13 +2048,13 @@ fn refresh_tray(app: &AppHandle) {
     let state = app.state::<Mutex<RecordingState>>();
     let Ok(guard) = state.lock() else { return };
     let (status, tooltip, mut picture) = if guard.stopping {
-        ("Saving recording…".to_string(), "Linux Capture — saving recording", TrayState::Recording)
+        ("Saving recording…".to_string(), "Cossypha — saving recording", TrayState::Recording)
     } else if guard.paused_at.is_some() {
-        ("Recording paused".to_string(), "Linux Capture — recording paused", TrayState::Paused)
+        ("Recording paused".to_string(), "Cossypha — recording paused", TrayState::Paused)
     } else if guard.is_recording() {
-        ("● Recording".to_string(), "Linux Capture — recording", TrayState::Recording)
+        ("● Recording".to_string(), "Cossypha — recording", TrayState::Recording)
     } else {
-        ("Ready".to_string(), "Linux Capture", TrayState::Idle)
+        ("Ready".to_string(), "Cossypha", TrayState::Idle)
     };
     let recording = guard.is_recording();
     let paused = guard.paused_at.is_some();
@@ -2091,7 +2093,7 @@ fn shutdown_recording(app: &AppHandle) {
 // ── External triggers (CLI args / second instance) ───────────────────────────
 //
 // The desktop Print Screen keybinding installed by the .deb/.rpm launches
-// `linux-capture --screenshot`. A trigger can arrive before the webview has
+// `cossypha --screenshot`. A trigger can arrive before the webview has
 // loaded (fresh launch) or while it runs (single-instance forward), so it is
 // queued here. The `external_trigger` event only tells a running frontend to
 // look: it always acts on what `consume_external_trigger` takes, so each
@@ -2124,6 +2126,10 @@ fn cli_trigger(arg: &str) -> Option<&'static str> {
 }
 
 fn main() {
+    // Before the Builder: the webview opens its localStorage when it starts.
+    #[cfg(target_os = "linux")]
+    migrate::run();
+
     tauri::Builder::default()
         // Managed before any plugin so a trigger forwarded during startup is
         // queued, not dropped.

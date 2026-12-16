@@ -251,7 +251,7 @@ const RULES = [
   {
     test: /Permission was denied|NotAllowedError/i,
     cause: 'Access to the camera or microphone was denied',
-    hint: 'Allow camera/microphone access for Linux Capture in your system privacy settings, then restart the app.',
+    hint: 'Allow camera/microphone access for Cossypha in your system privacy settings, then restart the app.',
   },
   {
     test: /device was not found|already in use|device .*could not be opened/i,
@@ -261,7 +261,7 @@ const RULES = [
   {
     test: /window not found/i,
     cause: 'An application window is missing',
-    hint: 'Restart Linux Capture. If the problem persists, reinstall the app.',
+    hint: 'Restart Cossypha. If the problem persists, reinstall the app.',
   },
   {
     test: /Settings file .* is invalid/i,

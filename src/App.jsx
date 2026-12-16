@@ -14,7 +14,7 @@ import { useSettingsLoader } from './hooks/useSettingsLoader'
 import { useGlobalShortcuts, SHORTCUT_ACTIONS } from './hooks/useGlobalShortcuts'
 import { useTauriEvent } from './hooks/useTauriEvent'
 
-/** Run the trigger a `linux-capture --screenshot` launch queued, if any. */
+/** Run the trigger a `cossypha --screenshot` launch queued, if any. */
 function runExternalTrigger() {
   invoke('consume_external_trigger')
     .then((trigger) => { if (trigger === 'screenshot') takePrintScreenshot() })
@@ -53,7 +53,7 @@ function App() {
   useTauriEvent('countdown_finished', onCountdownFinished)
   // System tray menu items run the same actions as the global shortcuts
   useTauriEvent('tray_action', (action) => SHORTCUT_ACTIONS[action]?.())
-  // The Print Screen keybinding runs `linux-capture --screenshot`, possibly
+  // The Print Screen keybinding runs `cossypha --screenshot`, possibly
   // before the webview loaded. The event is only a nudge: a trigger queued
   // before the listener was attached is consumed once it is, and both act on
   // what consume_external_trigger takes, so a trigger never runs twice.

@@ -845,7 +845,7 @@ impl TitleFiles {
             return Ok(Self { dir: None, paths: Vec::new() });
         }
         let fail = |e: std::io::Error| format!("Could not prepare the captions: {}", e);
-        let dir = base.join(format!("linux-capture-titles-{}", crate::media_server::random_token().map_err(fail)?));
+        let dir = base.join(format!("cossypha-titles-{}", crate::media_server::random_token().map_err(fail)?));
         std::fs::DirBuilder::new().mode(0o700).create(&dir).map_err(fail)?;
         // Owned before writing, so a failure part-way still cleans up
         let mut files = Self { dir: Some(dir.clone()), paths: Vec::new() };
@@ -1411,7 +1411,7 @@ mod tests {
         export("titled.gif", "gif", "original", vec![title("reveal")]);
         export("titled.webm", "webm", "original", vec![title("slide-left"), title("slide-up")]);
         export("vertical-titled.mp4", "mp4", "vertical", vec![title("fade")]);
-        let leftovers = || std::fs::read_dir(std::env::temp_dir()).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with("linux-capture-titles-")).count();
+        let leftovers = || std::fs::read_dir(std::env::temp_dir()).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with("cossypha-titles-")).count();
         assert_eq!(leftovers(), 0, "caption pictures left behind");
 
         // Videos and pictures over the recording: a white picture in the

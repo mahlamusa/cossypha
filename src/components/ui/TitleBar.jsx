@@ -63,14 +63,12 @@ export function TitleBar() {
         data-tauri-drag-region
         className="flex items-center gap-2 flex-1 min-w-0"
       >
-        <div className="size-6 rounded bg-primary flex items-center justify-center flex-shrink-0">
-          <MaterialSymbol icon="videocam" className="text-sm text-white" />
-        </div>
+        <img src="/favicon.svg" alt="" className="size-6 rounded flex-shrink-0" data-tauri-drag-region />
         <span
           data-tauri-drag-region
           className="text-sm font-semibold text-slate-200 truncate"
         >
-          Linux Capture
+          Cossypha
         </span>
       </div>
 
