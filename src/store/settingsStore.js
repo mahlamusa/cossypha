@@ -129,7 +129,7 @@ export const useSettingsStore = create(
       },
     }),
     {
-      name: 'screen-recorder-settings',
+      name: 'cossypha-settings',
       partialize: (state) => ({ settings: state.settings, savedSnapshot: state.savedSnapshot }),
       merge: (persisted, current) => ({
         ...current,

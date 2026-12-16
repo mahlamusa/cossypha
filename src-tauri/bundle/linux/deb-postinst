@@ -1,34 +1,15 @@
 #!/bin/sh
 # postinst: non-interactive. On a fresh install, point the user at the opt-in
 # helper instead of asking (a prompt would stall scripted `apt-get -y` runs).
-# The binding lives in each user's desktop settings, so upgrades leave it be.
-# If a user may have bound Print with an earlier version (0.1.x), say
-# how to rebind it; keys are never bound from this root script.
+# The binding lives in each user's desktop settings, so upgrades leave it be;
+# keys are never bound from this root script.
 
 set -e
 
-SETUP=/usr/share/cossypha/print-screen-setup.sh
-
-old_binding_found() {
-    getent passwd | cut -d: -f6 | while IFS= read -r home; do
-        # The folder, not its marker: on a deb upgrade the old package's
-        # prerm undoes the binding and deletes the marker before this runs
-        if [ -d "${home:-/nonexistent}/.config/linux-capture" ]; then
-            echo yes
-            break
-        fi
-    done
-}
-
-# Only on a fresh install ($2 empty), which includes replacing the 0.1.x package
+# Only on a fresh install ($2 empty)
 if [ "${1:-}" = "configure" ] && [ -z "${2:-}" ]; then
-    if [ -n "$(old_binding_found)" ]; then
-        echo "If you had bound Print Screen in an earlier version, run"
-        echo "\`sh $SETUP install\` as your desktop user to bind it to Cossypha."
-    else
-        echo "Optional: make the Print Screen key open Cossypha by running,"
-        echo "as your desktop user: sh $SETUP install"
-    fi
+    echo "Optional: make the Print Screen key open Cossypha by running,"
+    echo "as your desktop user: sh /usr/share/cossypha/print-screen-setup.sh install"
 fi
 
 exit 0

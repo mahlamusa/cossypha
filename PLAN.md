@@ -2,7 +2,7 @@
 
 ## Context
 
-Build a professional Linux screen recording desktop app ("Linux Capture") using **Tauri v2 + React** as confirmed by the user. The UI matches 8 design screens from the `stitch/` folder. Recording is handled by a system **FFmpeg** binary invoked from Rust. Primary target is **X11** (XWayland fallback). State is managed with **Zustand**.
+Build a professional Linux screen recording desktop app ("Cossypha") using **Tauri v2 + React** as confirmed by the user. The UI matches 8 design screens from the `stitch/` folder. Recording is handled by a system **FFmpeg** binary invoked from Rust. Primary target is **X11** (XWayland fallback). State is managed with **Zustand**.
 
 ---
 
@@ -26,7 +26,7 @@ Build a professional Linux screen recording desktop app ("Linux Capture") using 
 ## Project Structure
 
 ```
-screen-recorder/
+cossypha/
 ├── package.json                   # Vite + React + Tauri deps
 ├── vite.config.js
 ├── index.html
@@ -185,7 +185,7 @@ tokio = { version = "1", features = ["full"] }
 | `take_screenshot` | `ScreenshotConfig` | `ffmpeg -f x11grab -vframes 1 output.png` |
 | `get_video_devices` | — | List `/dev/video*` entries |
 | `get_audio_devices` | — | Run `pactl list sources short`, parse names |
-| `load_settings` | — | Read JSON from `~/.config/linux-capture/settings.json` |
+| `load_settings` | — | Read JSON from `~/.config/app.cossypha.desktop/settings.json` |
 | `save_settings` | `SettingsJson` | Write settings to config file |
 | `open_recordings_folder` | `path` | `xdg-open {path}` |
 | `get_disk_space` | `path` | Return free bytes via `statvfs` |

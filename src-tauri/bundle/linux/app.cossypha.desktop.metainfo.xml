@@ -69,8 +69,8 @@
   <releases>
     <release version="0.2.0" date="2026-12-16">
       <description>
-        <p>New name, new logo and new package name. Settings, the saved region
-        and the camera choice carry over.</p>
+        <p>New logo, and a tray icon that shows whether Cossypha is idle,
+        recording, paused or taking a screenshot.</p>
       </description>
     </release>
   </releases>

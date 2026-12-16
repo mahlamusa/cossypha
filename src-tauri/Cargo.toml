@@ -6,7 +6,7 @@ authors = ["Lindeni Mahlalela"]
 license = "GPL-3.0-only"
 repository = "https://github.com/mahlamusa/cossypha"
 homepage = "https://github.com/mahlamusa/cossypha"
-keywords = ["screen-recorder", "screenshot", "video-editor", "tauri", "ffmpeg"]
+keywords = ["screen-recording", "screenshot", "video-editor", "tauri", "ffmpeg"]
 categories = ["multimedia::video"]
 edition = "2021"
 

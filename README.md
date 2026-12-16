@@ -141,29 +141,6 @@ scripts/fetch-ffmpeg.sh [--check]   # pinned Windows ffmpeg + SHA256 verify
 `fetch-ffmpeg.sh` downloads the build pinned in `src-tauri/windows/ffmpeg.*`,
 verifies its SHA256 and extracts `ffmpeg.exe`/`ffprobe.exe` for NSIS bundling.
 
-## Upgrading from 0.1.x
-
-- **Quit the old version first**, including from the tray, before you start
-  0.2.0 for the first time.
-- **Settings carry over.** On first launch Cossypha copies your settings,
-  UI state, saved region and camera choice from `~/.config/com.linux-capture.app` and
-  `~/.local/share/com.linux-capture.app`. The old folders are kept; you can
-  delete them once you are happy.
-- **If the copy fails**, Cossypha starts with defaults. Quit it, delete
-  `~/.config/app.cossypha.desktop` and `~/.local/share/app.cossypha.desktop`,
-  and start it again.
-- **.deb / .rpm** — the `cossypha` package replaces the 0.1.x package.
-  Removing the old package also removes its Print Screen binding. If you had
-  bound Print in 0.1.x, rebind it by running the helper's
-  `install` as your desktop user:
-  ```bash
-  sh /usr/share/cossypha/print-screen-setup.sh install
-  ```
-- **AppImage** — the file is now named `Cossypha_<version>_amd64.AppImage`,
-  and the Print Screen helper reads `COSSYPHA_BIN` (see
-  [Print Screen](#print-screen-as-the-screenshot-key-optional)). Run its
-  `install` again to point Print at the new file.
-
 ## Testing
 
 ```bash

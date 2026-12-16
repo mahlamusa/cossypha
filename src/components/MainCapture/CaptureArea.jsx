@@ -17,7 +17,7 @@ export function CaptureArea() {
   // lastRegion is written by RegionSelectorWindow (another window context) so we read from localStorage
   const [lastRegion, setLastRegion] = useState(() => {
     try {
-      const raw = localStorage.getItem('linuxCapture_lastRegion')
+      const raw = localStorage.getItem('cossypha_lastRegion')
       return raw ? JSON.parse(raw) : null
     } catch { return null }
   })
@@ -26,7 +26,7 @@ export function CaptureArea() {
   useEffect(() => {
     const onFocus = () => {
       try {
-        const raw = localStorage.getItem('linuxCapture_lastRegion')
+        const raw = localStorage.getItem('cossypha_lastRegion')
         setLastRegion(raw ? JSON.parse(raw) : null)
       } catch { /* ignore */ }
     }

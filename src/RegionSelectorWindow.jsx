@@ -257,7 +257,7 @@ function RegionSelectorWindow() {
       height: Math.round(selection.h * dpr),
     }
     // Persist region so the main window can display "last region" info
-    localStorage.setItem('linuxCapture_lastRegion', JSON.stringify(selection))
+    localStorage.setItem('cossypha_lastRegion', JSON.stringify(selection))
 
     try {
       if (purpose === 'record') {

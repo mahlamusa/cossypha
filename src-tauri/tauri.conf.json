@@ -137,15 +137,6 @@
           "libayatana-appindicator3-1"
         ],
         "section": "video",
-        "conflicts": [
-          "linux-capture"
-        ],
-        "replaces": [
-          "linux-capture"
-        ],
-        "provides": [
-          "linux-capture"
-        ],
         "files": {
           "/usr/share/cossypha/print-screen-setup.sh": "bundle/linux/print-screen-setup.sh",
           "/usr/share/applications/cossypha-screenshot.desktop": "bundle/linux/cossypha-screenshot.desktop",
@@ -159,12 +150,6 @@
         "depends": [
           "ffmpeg",
           "libappindicator-gtk3"
-        ],
-        "obsoletes": [
-          "linux-capture"
-        ],
-        "provides": [
-          "linux-capture"
         ],
         "files": {
           "/usr/share/cossypha/print-screen-setup.sh": "bundle/linux/print-screen-setup.sh",
