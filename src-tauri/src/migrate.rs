@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 const OLD_ID: &str = "com.linux-capture.app";
 const NEW_ID: &str = "app.cossypha.desktop";
-/// WebKit caches: large, and rebuilt on demand, so not worth copying.
+/// Top-level WebKit caches: large, and rebuilt on demand, so not copied.
 const SKIP: [&str; 2] = ["WebKitCache", "CacheStorage"];
 
 /// Copies the old config and data folders to the new identifier's paths.
@@ -57,7 +57,7 @@ fn migrate_dir(old: &Path, new: &Path) -> io::Result<bool> {
     partial.push(format!(".migrating-{}", std::process::id()));
     let partial = PathBuf::from(partial);
     let _ = fs::remove_dir_all(&partial);
-    let result = copy_dir(old, &partial).and_then(|()| fs::rename(&partial, new));
+    let result = copy_dir(old, &partial, &SKIP).and_then(|()| fs::rename(&partial, new));
     let _ = fs::remove_dir_all(&partial);
     match result {
         Ok(()) => Ok(true),
@@ -67,17 +67,17 @@ fn migrate_dir(old: &Path, new: &Path) -> io::Result<bool> {
     }
 }
 
-fn copy_dir(from: &Path, to: &Path) -> io::Result<()> {
+fn copy_dir(from: &Path, to: &Path, skip: &[&str]) -> io::Result<()> {
     fs::create_dir_all(to)?;
     for entry in fs::read_dir(from)? {
         let entry = entry?;
-        if SKIP.iter().any(|name| entry.file_name() == *name) {
+        if skip.iter().any(|name| entry.file_name() == *name) {
             continue;
         }
         let (src, dst) = (entry.path(), to.join(entry.file_name()));
         let kind = entry.file_type()?;
         if kind.is_dir() {
-            copy_dir(&src, &dst)?;
+            copy_dir(&src, &dst, &[])?;
         } else if kind.is_symlink() {
             std::os::unix::fs::symlink(fs::read_link(&src)?, &dst)?;
         } else if kind.is_file() {
@@ -154,11 +154,11 @@ mod tests {
         let (old, new) = (tmp.0.join(OLD_ID), tmp.0.join(NEW_ID));
         fs::create_dir_all(old.join("WebKitCache/Version 16")).unwrap();
         fs::create_dir_all(old.join("CacheStorage")).unwrap();
-        fs::create_dir_all(old.join("localstorage")).unwrap();
-        fs::write(old.join("localstorage/db"), "data").unwrap();
+        fs::create_dir_all(old.join("storage/CacheStorage")).unwrap();
+        fs::write(old.join("storage/CacheStorage/site"), "data").unwrap();
 
         assert!(migrate_dir(&old, &new).unwrap());
-        assert!(new.join("localstorage/db").exists());
+        assert!(new.join("storage/CacheStorage/site").exists(), "only top-level caches are skipped");
         assert!(!new.join("WebKitCache").exists());
         assert!(!new.join("CacheStorage").exists());
     }
