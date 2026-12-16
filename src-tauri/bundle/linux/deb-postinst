@@ -2,12 +2,33 @@
 # postinst: non-interactive. On a fresh install, point the user at the opt-in
 # helper instead of asking (a prompt would stall scripted `apt-get -y` runs).
 # The binding lives in each user's desktop settings, so upgrades leave it be.
+# If a user may have bound Print to Linux Capture (this app's old name), say
+# how to rebind it; keys are never bound from this root script.
 
 set -e
 
+SETUP=/usr/share/cossypha/print-screen-setup.sh
+
+old_binding_found() {
+    getent passwd | cut -d: -f6 | while IFS= read -r home; do
+        # The folder, not its marker: on a deb upgrade the old package's
+        # prerm undoes the binding and deletes the marker before this runs
+        if [ -d "${home:-/nonexistent}/.config/linux-capture" ]; then
+            echo yes
+            break
+        fi
+    done
+}
+
+# Only on a fresh install ($2 empty), which includes replacing linux-capture
 if [ "${1:-}" = "configure" ] && [ -z "${2:-}" ]; then
-    echo "Optional: make the Print Screen key open Linux Capture by running,"
-    echo "as your desktop user: sh /usr/share/linux-capture/print-screen-setup.sh install"
+    if [ -n "$(old_binding_found)" ]; then
+        echo "If you had bound Print Screen to Linux Capture, run"
+        echo "\`sh $SETUP install\` as your desktop user to bind it to Cossypha."
+    else
+        echo "Optional: make the Print Screen key open Cossypha by running,"
+        echo "as your desktop user: sh $SETUP install"
+    fi
 fi
 
 exit 0

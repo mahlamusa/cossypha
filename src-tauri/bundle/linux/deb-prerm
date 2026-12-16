@@ -6,7 +6,7 @@
 
 set -e
 
-SETUP=/usr/share/linux-capture/print-screen-setup.sh
+SETUP=/usr/share/cossypha/print-screen-setup.sh
 
 if [ "${1:-}" = "remove" ]; then
     if [ -f "$SETUP" ]; then

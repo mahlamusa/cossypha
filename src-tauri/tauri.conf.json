@@ -114,6 +114,13 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "publisher": "Lindeni Mahlalela",
+    "copyright": "Copyright © 2026 Lindeni Mahlalela. GPL-3.0.",
+    "license": "GPL-3.0-only",
+    "category": "Video",
+    "shortDescription": "Record your screen, take screenshots and edit videos",
+    "longDescription": "Cossypha is a screen recorder, screenshot tool and video editor. It is named after the African robin-chats (Cossypha), birds that copy what they hear and play it back.",
+    "homepage": "https://github.com/mahlamusa/cossypha",
     "icon": [
       "icons/icon.png",
       "icons/32x32.png",
@@ -129,10 +136,22 @@
           "ffmpeg",
           "libayatana-appindicator3-1"
         ],
+        "section": "video",
+        "conflicts": [
+          "linux-capture"
+        ],
+        "replaces": [
+          "linux-capture"
+        ],
+        "provides": [
+          "linux-capture"
+        ],
         "files": {
-          "/usr/share/linux-capture/print-screen-setup.sh": "bundle/linux/print-screen-setup.sh",
-          "/usr/share/applications/linux-capture-screenshot.desktop": "bundle/linux/linux-capture-screenshot.desktop"
+          "/usr/share/cossypha/print-screen-setup.sh": "bundle/linux/print-screen-setup.sh",
+          "/usr/share/applications/cossypha-screenshot.desktop": "bundle/linux/cossypha-screenshot.desktop",
+          "/usr/share/metainfo/app.cossypha.desktop.metainfo.xml": "bundle/linux/app.cossypha.desktop.metainfo.xml"
         },
+        "desktopTemplate": "bundle/linux/cossypha.desktop.hbs",
         "postInstallScript": "bundle/linux/deb-postinst",
         "preRemoveScript": "bundle/linux/deb-prerm"
       },
@@ -141,10 +160,18 @@
           "ffmpeg",
           "libappindicator-gtk3"
         ],
+        "obsoletes": [
+          "linux-capture"
+        ],
+        "provides": [
+          "linux-capture"
+        ],
         "files": {
-          "/usr/share/linux-capture/print-screen-setup.sh": "bundle/linux/print-screen-setup.sh",
-          "/usr/share/applications/linux-capture-screenshot.desktop": "bundle/linux/linux-capture-screenshot.desktop"
+          "/usr/share/cossypha/print-screen-setup.sh": "bundle/linux/print-screen-setup.sh",
+          "/usr/share/applications/cossypha-screenshot.desktop": "bundle/linux/cossypha-screenshot.desktop",
+          "/usr/share/metainfo/app.cossypha.desktop.metainfo.xml": "bundle/linux/app.cossypha.desktop.metainfo.xml"
         },
+        "desktopTemplate": "bundle/linux/cossypha.desktop.hbs",
         "postInstallScript": "bundle/linux/rpm-postinstall",
         "preRemoveScript": "bundle/linux/rpm-preremove"
       }

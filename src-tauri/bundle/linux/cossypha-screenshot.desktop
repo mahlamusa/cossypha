@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Cossypha — Screenshot
+Comment=Take a screenshot with Cossypha
+Exec=/usr/bin/cossypha --screenshot
+Icon=cossypha
+Terminal=false
+NoDisplay=true
+Categories=Utility;
+StartupNotify=false
