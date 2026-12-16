@@ -199,24 +199,28 @@ xfce_remove() {
     fi
 }
 
-# Clean up after the Linux Capture helper. Its saved shortcuts (GNOME's own
-# Print keys, the previous XFCE command) move to the new marker folder unless
-# that already has its own, so remove still restores what the user had before
-# either app. The old GNOME entry points at a binary that no longer exists.
-migrate_old_install() {
+# The Linux Capture helper's saved shortcuts (GNOME's own Print keys, the
+# previous XFCE command) are copied to the new marker folder unless that has
+# its own, so remove still restores what the user had before either app.
+copy_old_saved() {
     local f
-    if [ -d "$OLD_MARKER_DIR" ]; then
-        for f in "$OLD_MARKER_DIR"/saved.* "$OLD_MARKER_DIR/print-screen-installed.xfce"; do
-            [ -f "$f" ] || continue
-            [ -e "$MARKER_DIR/${f##*/}" ] && continue
-            mkdir -p "$MARKER_DIR" && mv "$f" "$MARKER_DIR/${f##*/}"
-        done
-        rm -rf "$OLD_MARKER_DIR"
-    fi
-    if command -v gsettings >/dev/null 2>&1; then
-        gnome_drop_entry "$OLD_GNOME_ENTRY"
-    fi
+    [ -d "$OLD_MARKER_DIR" ] || return 0
+    for f in "$OLD_MARKER_DIR"/saved.* "$OLD_MARKER_DIR/print-screen-installed.xfce"; do
+        [ -f "$f" ] || continue
+        [ -e "$MARKER_DIR/${f##*/}" ] && continue
+        mkdir -p "$MARKER_DIR" && cp -p "$f" "$MARKER_DIR/${f##*/}"
+    done
     return 0
+}
+
+# Drop the Linux Capture helper's state, once this script's own binding (or
+# its removal) has succeeded. Its GNOME entry points at a binary that no
+# longer exists.
+drop_old_install() {
+    if command -v gsettings >/dev/null 2>&1; then
+        gnome_drop_entry "$OLD_GNOME_ENTRY" || return 1
+    fi
+    rm -rf "$OLD_MARKER_DIR"
 }
 
 user_install() {
@@ -236,13 +240,14 @@ user_install() {
         say "so Print was left with the desktop's own screenshot tool."
         return 1
     fi
-    migrate_old_install
+    copy_old_saved
     de=$(detect_desktop "${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-}}")
     case "$de" in
         gnome)
             # Marker first, so remove-all-users also undoes a half-finished install
             mkdir -p "$MARKER_DIR"; touch "$MARKER"
             if gnome_install; then
+                drop_old_install || true
                 if gnome_release_print; then
                     say "Print Screen now opens Cossypha (custom gsettings keybinding)."
                 else
@@ -259,6 +264,7 @@ user_install() {
         xfce)
             if command -v xfconf-query >/dev/null 2>&1 && xfce_install; then
                 touch "$MARKER"
+                drop_old_install || true
                 say "Print Screen now opens Cossypha (XFCE keyboard shortcut)."
             else
                 say "Could not set the XFCE shortcut."
@@ -274,6 +280,7 @@ user_install() {
 # On failure the marker and saved values stay, so remove can be run again.
 user_remove() {
     local failed=0
+    copy_old_saved
     if command -v gsettings >/dev/null 2>&1; then
         gnome_remove || failed=1
         gnome_restore_print || failed=1
@@ -281,6 +288,7 @@ user_remove() {
     if command -v xfconf-query >/dev/null 2>&1; then
         xfce_remove || failed=1
     fi
+    [ "$failed" = 1 ] || drop_old_install || failed=1
     if [ "$failed" = 1 ]; then
         say "Could not restore every Print Screen binding; run '$0 remove' again"
         say "from your desktop session."

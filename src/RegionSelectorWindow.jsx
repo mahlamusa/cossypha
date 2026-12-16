@@ -289,16 +289,16 @@ function RegionSelectorWindow() {
     } finally {
       busyRef.current = false
       setIsCapturing(false)
-      setCaptureActive(false)
+      if (purpose === 'screenshot') setCaptureActive(false)
     }
   }, [selection, purpose])
 
   const handleCancel = useCallback(async () => {
     if (busyRef.current) return
     await hideWindow('region-selector').catch(() => {})
-    setCaptureActive(false)
+    if (purpose === 'screenshot') setCaptureActive(false)
     await restoreMainWindow()
-  }, [])
+  }, [purpose])
 
   // ── Canvas init / resize ───────────────────────────────────────────────────
 

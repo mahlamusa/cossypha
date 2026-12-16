@@ -1965,8 +1965,9 @@ struct Tray {
     status: MenuItem<tauri::Wry>,
     start_stop: MenuItem<tauri::Wry>,
     pause_resume: MenuItem<tauri::Wry>,
-    /// True while a screenshot is being taken or its region chosen.
-    capturing: std::sync::atomic::AtomicBool,
+    /// How many screenshots are being taken or having their region chosen
+    /// (a Print shot can run while the region selector is open).
+    capturing: Mutex<u32>,
 }
 
 /// What the app is doing, as the tray icon shows it. Each state has its own
@@ -1991,12 +1992,15 @@ impl TrayState {
     }
 }
 
-/// The screenshot flow turns the capture state on when it starts (or opens
-/// the region selector) and off when it ends.
+/// The screenshot flow calls this with `true` when a capture starts (or opens
+/// the region selector) and `false` when it ends; the tray shows the capture
+/// state while any capture is active.
 #[tauri::command]
 fn set_capture_active(app: AppHandle, active: bool) {
     if let Some(tray) = app.try_state::<Tray>() {
-        tray.capturing.store(active, std::sync::atomic::Ordering::Relaxed);
+        if let Ok(mut count) = tray.capturing.lock() {
+            *count = if active { *count + 1 } else { count.saturating_sub(1) };
+        }
     }
     refresh_tray(&app);
 }
@@ -2038,7 +2042,7 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<Tray> {
         status,
         start_stop,
         pause_resume,
-        capturing: std::sync::atomic::AtomicBool::new(false),
+        capturing: Mutex::new(0),
     })
 }
 
@@ -2060,7 +2064,7 @@ fn refresh_tray(app: &AppHandle) {
     let paused = guard.paused_at.is_some();
     let busy = guard.busy;
     drop(guard);
-    if tray.capturing.load(std::sync::atomic::Ordering::Relaxed) {
+    if tray.capturing.lock().is_ok_and(|count| *count > 0) {
         picture = TrayState::Capture;
     }
 
