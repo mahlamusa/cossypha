@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { emit } from '@tauri-apps/api/event'
 import { invoke } from '@tauri-apps/api/core'
 import { buildOutputPath, currentSettings } from './utils/fs'
-import { hideWindow, restoreMainWindow, setCaptureActive } from './utils/windows'
+import { hideWindow, regionSelectorClosed, restoreMainWindow } from './utils/windows'
 import { useTauriEvent } from './hooks/useTauriEvent'
 import { notifyError } from './utils/notify'
 
@@ -289,16 +289,16 @@ function RegionSelectorWindow() {
     } finally {
       busyRef.current = false
       setIsCapturing(false)
-      if (purpose === 'screenshot') setCaptureActive(false)
+      regionSelectorClosed()
     }
   }, [selection, purpose])
 
   const handleCancel = useCallback(async () => {
     if (busyRef.current) return
     await hideWindow('region-selector').catch(() => {})
-    if (purpose === 'screenshot') setCaptureActive(false)
+    regionSelectorClosed()
     await restoreMainWindow()
-  }, [purpose])
+  }, [])
 
   // ── Canvas init / resize ───────────────────────────────────────────────────
 

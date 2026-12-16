@@ -130,27 +130,31 @@ gnome_key_is_default() {
 # Take Print out of GNOME's own screenshot shortcuts, saving each original
 # value once so remove can put it back (an empty save means the default).
 gnome_release_print() {
-    local pair schema key saved value new
+    local pair schema key saved value new created
     for pair in $GNOME_PRINT_KEYS; do
         schema=${pair%%:*}
         key=${pair#*:}
         saved="$MARKER_DIR/saved.$schema.$key"
-        [ -f "$saved" ] && continue
         value=$(gsettings get "$schema" "$key" 2>/dev/null) || continue
         case "$value" in
             *"'Print'"*) ;;
             *) continue ;;
         esac
-        mkdir -p "$MARKER_DIR"
-        if gnome_key_is_default "$schema" "$key"; then
-            : > "$saved"
-        else
-            printf '%s' "$value" > "$saved"
+        # Keep an existing save: it holds the value from before any binding
+        created=
+        if [ ! -f "$saved" ]; then
+            mkdir -p "$MARKER_DIR"
+            if gnome_key_is_default "$schema" "$key"; then
+                : > "$saved"
+            else
+                printf '%s' "$value" > "$saved"
+            fi
+            created=1
         fi
         new=$(printf '%s' "$value" | sed "s/'Print', //; s/, 'Print'//; s/'Print'//")
         [ -n "$new" ] || new="''"
         if ! gsettings set "$schema" "$key" "$new"; then
-            rm -f "$saved"
+            [ -z "$created" ] || rm -f "$saved"
             return 1
         fi
     done
@@ -202,15 +206,24 @@ xfce_remove() {
 # The Linux Capture helper's saved shortcuts (GNOME's own Print keys, the
 # previous XFCE command) are copied to the new marker folder unless that has
 # its own, so remove still restores what the user had before either app.
+# COPIED lists the copies, so a failed install can take them back.
+COPIED=
 copy_old_saved() {
     local f
     [ -d "$OLD_MARKER_DIR" ] || return 0
     for f in "$OLD_MARKER_DIR"/saved.* "$OLD_MARKER_DIR/print-screen-installed.xfce"; do
         [ -f "$f" ] || continue
         [ -e "$MARKER_DIR/${f##*/}" ] && continue
-        mkdir -p "$MARKER_DIR" && cp -p "$f" "$MARKER_DIR/${f##*/}"
+        mkdir -p "$MARKER_DIR" && cp -p "$f" "$MARKER_DIR/${f##*/}" &&
+            COPIED="$COPIED $MARKER_DIR/${f##*/}"
     done
     return 0
+}
+
+forget_copies() {
+    local f
+    for f in $COPIED; do rm -f "$f"; done
+    COPIED=
 }
 
 # Drop the Linux Capture helper's state, once this script's own binding (or
@@ -257,7 +270,7 @@ user_install() {
             else
                 say "Could not set the GNOME keybinding (gsettings failed), so"
                 say "Print was left alone."
-                gnome_remove; rm -f "$MARKER"
+                gnome_remove; rm -f "$MARKER"; forget_copies
                 return 1
             fi
             ;;
@@ -268,10 +281,10 @@ user_install() {
                 say "Print Screen now opens Cossypha (XFCE keyboard shortcut)."
             else
                 say "Could not set the XFCE shortcut."
-                manual_hint "xfce"; return 1
+                forget_copies; manual_hint "xfce"; return 1
             fi
             ;;
-        *) manual_hint "$de"; return 2 ;;
+        *) forget_copies; manual_hint "$de"; return 2 ;;
     esac
 }
 
