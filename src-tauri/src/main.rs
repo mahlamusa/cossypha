@@ -1963,6 +1963,40 @@ struct Tray {
     status: MenuItem<tauri::Wry>,
     start_stop: MenuItem<tauri::Wry>,
     pause_resume: MenuItem<tauri::Wry>,
+    /// True while a screenshot is being taken or its region chosen.
+    capturing: std::sync::atomic::AtomicBool,
+}
+
+/// What the app is doing, as the tray icon shows it. Each state has its own
+/// picture in `icons/tray/`: the app icon when idle, the record dot while
+/// recording (amber when paused), and the capture frame for screenshots.
+#[derive(Clone, Copy)]
+enum TrayState {
+    Idle,
+    Recording,
+    Paused,
+    Capture,
+}
+
+impl TrayState {
+    fn image(self) -> tauri::image::Image<'static> {
+        match self {
+            TrayState::Idle => tauri::include_image!("icons/64x64.png"),
+            TrayState::Recording => tauri::include_image!("icons/tray/recording.png"),
+            TrayState::Paused => tauri::include_image!("icons/tray/paused.png"),
+            TrayState::Capture => tauri::include_image!("icons/tray/capture.png"),
+        }
+    }
+}
+
+/// The screenshot flow turns the capture state on when it starts (or opens
+/// the region selector) and off when it ends.
+#[tauri::command]
+fn set_capture_active(app: AppHandle, active: bool) {
+    if let Some(tray) = app.try_state::<Tray>() {
+        tray.capturing.store(active, std::sync::atomic::Ordering::Relaxed);
+    }
+    refresh_tray(&app);
 }
 
 fn setup_tray(app: &AppHandle) -> tauri::Result<Tray> {
@@ -1986,7 +2020,8 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<Tray> {
         ],
     )?;
 
-    let mut builder = tauri::tray::TrayIconBuilder::with_id("main")
+    let icon = tauri::tray::TrayIconBuilder::with_id("main")
+        .icon(TrayState::Idle.image())
         .menu(&menu)
         .tooltip("Linux Capture")
         .on_menu_event(|app, event| match event.id().as_ref() {
@@ -1994,32 +2029,40 @@ fn setup_tray(app: &AppHandle) -> tauri::Result<Tray> {
             action => {
                 let _ = app.emit("tray_action", action);
             }
-        });
-    if let Some(icon) = app.default_window_icon() {
-        builder = builder.icon(icon.clone());
-    }
-    let icon = builder.build(app)?;
-    Ok(Tray { icon, status, start_stop, pause_resume })
+        })
+        .build(app)?;
+    Ok(Tray {
+        icon,
+        status,
+        start_stop,
+        pause_resume,
+        capturing: std::sync::atomic::AtomicBool::new(false),
+    })
 }
 
-/// Reflect the recording state in the tray menu and tooltip.
+/// Reflect the app's state in the tray icon, menu and tooltip.
 fn refresh_tray(app: &AppHandle) {
     let Some(tray) = app.try_state::<Tray>() else { return };
     let state = app.state::<Mutex<RecordingState>>();
     let Ok(guard) = state.lock() else { return };
-    let (status, tooltip) = if guard.stopping {
-        ("Saving recording…".to_string(), "Linux Capture — saving recording")
+    let (status, tooltip, mut picture) = if guard.stopping {
+        ("Saving recording…".to_string(), "Linux Capture — saving recording", TrayState::Recording)
     } else if guard.paused_at.is_some() {
-        ("Recording paused".to_string(), "Linux Capture — recording paused")
+        ("Recording paused".to_string(), "Linux Capture — recording paused", TrayState::Paused)
     } else if guard.is_recording() {
-        ("● Recording".to_string(), "Linux Capture — recording")
+        ("● Recording".to_string(), "Linux Capture — recording", TrayState::Recording)
     } else {
-        ("Ready".to_string(), "Linux Capture")
+        ("Ready".to_string(), "Linux Capture", TrayState::Idle)
     };
     let recording = guard.is_recording();
     let paused = guard.paused_at.is_some();
     let busy = guard.busy;
     drop(guard);
+    if tray.capturing.load(std::sync::atomic::Ordering::Relaxed) {
+        picture = TrayState::Capture;
+    }
+
+    let _ = tray.icon.set_icon(Some(picture.image()));
 
     let _ = tray.status.set_text(status);
     let _ = tray.start_stop.set_text(if recording { "Stop Recording" } else { "Start Recording" });
@@ -2155,6 +2198,7 @@ fn main() {
             resolve_output_path,
             move_file,
             show_region_selector,
+            set_capture_active,
             show_screenshot_editor,
             hide_window,
             start_recording,
