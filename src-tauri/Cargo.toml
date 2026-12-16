@@ -1,8 +1,13 @@
 [package]
 name = "cossypha"
 version = "0.2.0"
-description = "A Tauri App"
-authors = ["you"]
+description = "Record your screen, take screenshots and edit videos"
+authors = ["Lindeni Mahlalela"]
+license = "GPL-3.0-only"
+repository = "https://github.com/mahlamusa/cossypha"
+homepage = "https://github.com/mahlamusa/cossypha"
+keywords = ["screen-recorder", "screenshot", "video-editor", "tauri", "ffmpeg"]
+categories = ["multimedia::video"]
 edition = "2021"
 
 [build-dependencies]

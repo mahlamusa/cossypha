@@ -1,6 +1,25 @@
 {
   "name": "cossypha",
   "version": "0.2.0",
+  "description": "Record your screen, take screenshots and edit videos",
+  "homepage": "https://github.com/mahlamusa/cossypha",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mahlamusa/cossypha.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mahlamusa/cossypha/issues"
+  },
+  "license": "GPL-3.0-only",
+  "author": "Lindeni Mahlalela",
+  "keywords": [
+    "screen recorder",
+    "screenshot",
+    "video editor",
+    "tauri",
+    "linux",
+    "windows"
+  ],
   "private": true,
   "type": "module",
   "scripts": {
