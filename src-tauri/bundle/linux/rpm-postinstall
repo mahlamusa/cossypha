@@ -1,10 +1,25 @@
 # rpm %post — non-interactive. Point the user at the opt-in helper instead of
 # asking questions (GUI package managers run scriptlets without a terminal).
-if [ "$1" = "1" ]; then
+# If a user had bound Print to Linux Capture (this app's old name), say how to
+# rebind it; keys are never bound from this root script.
+old_binding_found() {
+    getent passwd | cut -d: -f6 | while IFS= read -r home; do
+        if [ -f "${home:-/nonexistent}/.config/linux-capture/print-screen-installed" ]; then
+            echo yes
+            break
+        fi
+    done
+}
+
+if [ -n "$(old_binding_found)" ]; then
     echo ""
-    echo "Optional: make the Print Screen key open Linux Capture by running,"
+    # shellcheck disable=SC2016 # the backticks are literal text, not a command
+    printf '%s\n' 'Print Screen was bound to Linux Capture. Run `sh /usr/share/cossypha/print-screen-setup.sh install` as your desktop user to bind it to Cossypha.'
+elif [ "$1" = "1" ]; then
+    echo ""
+    echo "Optional: make the Print Screen key open Cossypha by running,"
     echo "as your desktop user:"
-    echo "  sh /usr/share/linux-capture/print-screen-setup.sh install"
+    echo "  sh /usr/share/cossypha/print-screen-setup.sh install"
     echo "Undo later with: .../print-screen-setup.sh remove"
 fi
 exit 0

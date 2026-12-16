@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright 2026 Lindeni Mahlalela -->
+<component type="desktop-application">
+  <id>app.cossypha.desktop</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+
+  <name>Cossypha</name>
+  <summary>Record your screen, take screenshots and edit videos</summary>
+
+  <developer id="io.github.mahlamusa">
+    <name>Lindeni Mahlalela</name>
+  </developer>
+
+  <description>
+    <p>
+      Cossypha is a screen recorder, screenshot tool and video editor.
+      Record the whole screen, a single window or a region, with audio and an
+      optional webcam overlay, then trim and edit the result.
+    </p>
+    <p>
+      It is named after the African robin-chats (Cossypha), birds that copy
+      what they hear and play it back.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">Cossypha.desktop</launchable>
+
+  <url type="homepage">https://github.com/mahlamusa/cossypha</url>
+  <url type="bugtracker">https://github.com/mahlamusa/cossypha/issues</url>
+  <url type="vcs-browser">https://github.com/mahlamusa/cossypha</url>
+
+  <categories>
+    <category>AudioVideo</category>
+    <category>Video</category>
+    <category>Recorder</category>
+  </categories>
+
+  <keywords>
+    <keyword>screen</keyword>
+    <keyword>recorder</keyword>
+    <keyword>screenshot</keyword>
+    <keyword>capture</keyword>
+    <keyword>video</keyword>
+    <keyword>editor</keyword>
+  </keywords>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Take a screenshot of a window, a screen or a region</caption>
+      <image>https://raw.githubusercontent.com/mahlamusa/cossypha/main/screenshots/01-main-screenshot.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Record the screen with audio and a countdown</caption>
+      <image>https://raw.githubusercontent.com/mahlamusa/cossypha/main/screenshots/02-main-recording.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Select a region of the screen</caption>
+      <image>https://raw.githubusercontent.com/mahlamusa/cossypha/main/screenshots/09-region-selector.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Annotate a screenshot in the editor</caption>
+      <image>https://raw.githubusercontent.com/mahlamusa/cossypha/main/screenshots/10-screenshot-editor.png</image>
+    </screenshot>
+  </screenshots>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="0.2.0" date="2026-12-16">
+      <description>
+        <p>Linux Capture is now Cossypha: new name, new logo and new package
+        name. Settings, the saved region and the camera choice carry over.</p>
+      </description>
+    </release>
+  </releases>
+</component>

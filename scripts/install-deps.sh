@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install system dependencies required by Linux Capture.
+# Install system dependencies required by Cossypha.
 # Supports Debian/Ubuntu (apt) and Fedora/RHEL (dnf/yum).
 
 set -e

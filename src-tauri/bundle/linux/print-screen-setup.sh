@@ -1,5 +1,5 @@
 #!/bin/sh
-# Bind (or unbind) the Print Screen key so it opens Linux Capture.
+# Bind (or unbind) the Print Screen key so it opens Cossypha.
 #
 # Usage:
 #   print-screen-setup.sh install                bind Print for the current user
@@ -8,9 +8,15 @@
 #   print-screen-setup.sh remove-all-users       (root) remove for every user who
 #                                                installed it, logged in or not
 #
-# The binding runs $LINUX_CAPTURE_BIN --screenshot (default
-# /usr/bin/linux-capture); set it to an absolute path for an AppImage or a
-# source build. Wayland sessions are refused: the app captures through X11.
+# The binding runs $COSSYPHA_BIN --screenshot (default /usr/bin/cossypha);
+# set it to an absolute path for an AppImage or a source build. The old
+# LINUX_CAPTURE_BIN is still read as a fallback. Wayland sessions are refused:
+# the app captures through X11.
+#
+# The app was called Linux Capture before. install also cleans up after it for
+# the current user: it drops the old linux-capture-screenshot GNOME entry and
+# the old ~/.config/linux-capture/ marker folder, carrying over the saved
+# shortcuts so remove can still give Print back to the desktop.
 #
 # GNOME gets a gsettings custom keybinding, and Print is taken out of GNOME's
 # own screenshot shortcut (the shell grabs it first otherwise); the original
@@ -24,17 +30,19 @@
 
 set -u
 
-APP_BIN="${LINUX_CAPTURE_BIN:-/usr/bin/linux-capture}"
+APP_BIN="${COSSYPHA_BIN:-${LINUX_CAPTURE_BIN:-/usr/bin/cossypha}}"
 case "$APP_BIN" in
     *" "*) APP_COMMAND="\"$APP_BIN\" --screenshot" ;;
     *) APP_COMMAND="$APP_BIN --screenshot" ;;
 esac
 # Always under ~/.config (not $XDG_CONFIG_HOME) so remove-all-users finds it.
 # HOME may be unset when a package manager runs the root subcommands.
-MARKER_DIR="${HOME:-/nonexistent}/.config/linux-capture"
+MARKER_DIR="${HOME:-/nonexistent}/.config/cossypha"
 MARKER="$MARKER_DIR/print-screen-installed"
+OLD_MARKER_DIR="${HOME:-/nonexistent}/.config/linux-capture"
 GNOME_BASE="org.gnome.settings-daemon.plugins.media-keys"
-GNOME_ENTRY="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/linux-capture-screenshot/"
+GNOME_ENTRY="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/cossypha-screenshot/"
+OLD_GNOME_ENTRY="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/linux-capture-screenshot/"
 # GNOME's own screenshot shortcuts that hold Print: the shell's screenshot UI
 # (GNOME 42+) and the settings-daemon key of older releases.
 GNOME_PRINT_KEYS="org.gnome.shell.keybindings:show-screenshot-ui $GNOME_BASE:screenshot"
@@ -57,7 +65,7 @@ detect_desktop() {
 
 manual_hint() {
     say "Desktop '$1' is not configured automatically."
-    say "To use Print Screen with Linux Capture, open your desktop's"
+    say "To use Print Screen with Cossypha, open your desktop's"
     say "keyboard settings, remove Print from its own screenshot shortcut,"
     say "and bind the Print key to:"
     say "  $APP_COMMAND"
@@ -65,12 +73,16 @@ manual_hint() {
 
 gnome_list() { gsettings get "$GNOME_BASE" custom-keybindings; }
 
+gnome_has_entry() {
+    gnome_list 2>/dev/null | grep -qF "'$1'"
+}
+
 gnome_is_installed() {
-    gnome_list 2>/dev/null | grep -q "linux-capture-screenshot"
+    gnome_has_entry "$GNOME_ENTRY"
 }
 
 # Add the entry to the custom list once, but always (re)write its settings,
-# so re-running install with another LINUX_CAPTURE_BIN updates the command.
+# so re-running install with another COSSYPHA_BIN updates the command.
 gnome_install() {
     local list new command
     if ! gnome_is_installed; then
@@ -86,21 +98,26 @@ gnome_install() {
     # starts with a quote (a path with spaces).
     # shellcheck disable=SC1003 # the quote is closed and reopened on purpose
     command="'$(printf '%s' "$APP_COMMAND" | sed 's/[\\'\'']/\\&/g')'"
-    gsettings set "$GNOME_BASE.custom-keybinding:$GNOME_ENTRY" name "Linux Capture Screenshot" &&
+    gsettings set "$GNOME_BASE.custom-keybinding:$GNOME_ENTRY" name "Cossypha Screenshot" &&
     gsettings set "$GNOME_BASE.custom-keybinding:$GNOME_ENTRY" command "$command" &&
     gsettings set "$GNOME_BASE.custom-keybinding:$GNOME_ENTRY" binding "Print"
 }
 
-gnome_remove() {
-    gnome_is_installed || return 0
-    local list new
+# Take one custom keybinding entry out of the list and reset its settings.
+gnome_drop_entry() {
+    local entry="$1" list new
+    gnome_has_entry "$entry" || return 0
     list=$(gnome_list) || return 1
-    new=$(printf '%s' "$list" | sed "s|, '$GNOME_ENTRY'||; s|'$GNOME_ENTRY', ||; s|'$GNOME_ENTRY'||")
+    new=$(printf '%s' "$list" | sed "s|, '$entry'||; s|'$entry', ||; s|'$entry'||")
     gsettings set "$GNOME_BASE" custom-keybindings "$new" || return 1
-    gsettings reset "$GNOME_BASE.custom-keybinding:$GNOME_ENTRY" name 2>/dev/null
-    gsettings reset "$GNOME_BASE.custom-keybinding:$GNOME_ENTRY" command 2>/dev/null
-    gsettings reset "$GNOME_BASE.custom-keybinding:$GNOME_ENTRY" binding 2>/dev/null
+    gsettings reset "$GNOME_BASE.custom-keybinding:$entry" name 2>/dev/null
+    gsettings reset "$GNOME_BASE.custom-keybinding:$entry" command 2>/dev/null
+    gsettings reset "$GNOME_BASE.custom-keybinding:$entry" binding 2>/dev/null
     return 0
+}
+
+gnome_remove() {
+    gnome_drop_entry "$GNOME_ENTRY"
 }
 
 # Whether the user never changed a key (it still follows the schema default).
@@ -182,23 +199,44 @@ xfce_remove() {
     fi
 }
 
+# Clean up after the Linux Capture helper. Its saved shortcuts (GNOME's own
+# Print keys, the previous XFCE command) move to the new marker folder unless
+# that already has its own, so remove still restores what the user had before
+# either app. The old GNOME entry points at a binary that no longer exists.
+migrate_old_install() {
+    local f
+    if [ -d "$OLD_MARKER_DIR" ]; then
+        for f in "$OLD_MARKER_DIR"/saved.* "$OLD_MARKER_DIR/print-screen-installed.xfce"; do
+            [ -f "$f" ] || continue
+            [ -e "$MARKER_DIR/${f##*/}" ] && continue
+            mkdir -p "$MARKER_DIR" && mv "$f" "$MARKER_DIR/${f##*/}"
+        done
+        rm -rf "$OLD_MARKER_DIR"
+    fi
+    if command -v gsettings >/dev/null 2>&1; then
+        gnome_drop_entry "$OLD_GNOME_ENTRY"
+    fi
+    return 0
+}
+
 user_install() {
     local de
     case "$APP_BIN" in
         /*) ;;
-        *) say "LINUX_CAPTURE_BIN must be an absolute path (got '$APP_BIN')."; return 1 ;;
+        *) say "COSSYPHA_BIN must be an absolute path (got '$APP_BIN')."; return 1 ;;
     esac
     if [ ! -x "$APP_BIN" ]; then
         say "$APP_BIN is missing or not executable, so Print was left alone."
-        say "For an AppImage or a source build, point LINUX_CAPTURE_BIN at it:"
-        say "  LINUX_CAPTURE_BIN=/path/to/Linux_Capture.AppImage sh $0 install"
+        say "For an AppImage or a source build, point COSSYPHA_BIN at it:"
+        say "  COSSYPHA_BIN=/path/to/Cossypha.AppImage sh $0 install"
         return 1
     fi
     if [ "${XDG_SESSION_TYPE:-}" = wayland ]; then
-        say "This is a Wayland session. Linux Capture takes screenshots through X11,"
+        say "This is a Wayland session. Cossypha takes screenshots through X11,"
         say "so Print was left with the desktop's own screenshot tool."
         return 1
     fi
+    migrate_old_install
     de=$(detect_desktop "${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-}}")
     case "$de" in
         gnome)
@@ -206,7 +244,7 @@ user_install() {
             mkdir -p "$MARKER_DIR"; touch "$MARKER"
             if gnome_install; then
                 if gnome_release_print; then
-                    say "Print Screen now opens Linux Capture (custom gsettings keybinding)."
+                    say "Print Screen now opens Cossypha (custom gsettings keybinding)."
                 else
                     say "Bound Print, but could not take it out of GNOME's own screenshot"
                     say "shortcut, so GNOME's screenshot tool may still open instead."
@@ -221,7 +259,7 @@ user_install() {
         xfce)
             if command -v xfconf-query >/dev/null 2>&1 && xfce_install; then
                 touch "$MARKER"
-                say "Print Screen now opens Linux Capture (XFCE keyboard shortcut)."
+                say "Print Screen now opens Cossypha (XFCE keyboard shortcut)."
             else
                 say "Could not set the XFCE shortcut."
                 manual_hint "xfce"; return 1
@@ -309,11 +347,11 @@ run_as_user() {
     if [ -S "/run/user/$uid/bus" ]; then
         set -- env XDG_RUNTIME_DIR="/run/user/$uid" \
             DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
-            LINUX_CAPTURE_BIN="$APP_BIN" HOME="$home" XDG_CONFIG_HOME="$home/.config" \
+            COSSYPHA_BIN="$APP_BIN" HOME="$home" XDG_CONFIG_HOME="$home/.config" \
             XDG_CURRENT_DESKTOP="$desktop" XDG_SESSION_TYPE="$stype" sh "$0" "$action"
     elif command -v dbus-run-session >/dev/null 2>&1; then
         set -- env -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS \
-            LINUX_CAPTURE_BIN="$APP_BIN" HOME="$home" XDG_CONFIG_HOME="$home/.config" \
+            COSSYPHA_BIN="$APP_BIN" HOME="$home" XDG_CONFIG_HOME="$home/.config" \
             XDG_CURRENT_DESKTOP="$desktop" XDG_SESSION_TYPE="$stype" dbus-run-session -- sh "$0" "$action"
     else
         say "[$action] user $user has no session bus and dbus-run-session is missing; skipped."
@@ -331,7 +369,7 @@ run_as_user() {
 remove_all_users() {
     local user home
     getent passwd | while IFS=: read -r user _ _ _ _ home _; do
-        [ -f "${home:-/nonexistent}/.config/linux-capture/print-screen-installed" ] || continue
+        [ -f "${home:-/nonexistent}/.config/cossypha/print-screen-installed" ] || continue
         run_as_user "$user" remove || true
     done
 }
