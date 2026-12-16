@@ -44,7 +44,7 @@ export function CountdownView({ number, isStarting, onCancel }) {
           <div className="size-8 bg-primary rounded-lg flex items-center justify-center text-white">
             <MaterialSymbol icon="videocam" className="text-xl" />
           </div>
-          <h2 className="text-slate-100 text-lg font-bold">Screen Recorder</h2>
+          <h2 className="text-slate-100 text-lg font-bold">Cossypha</h2>
         </div>
         <div className="flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-lg border border-white/20">
           <MaterialSymbol icon="fiber_manual_record" className="text-sm text-red-500" />

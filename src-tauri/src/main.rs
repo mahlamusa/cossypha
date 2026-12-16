@@ -2,7 +2,6 @@
 
 mod media_server;
 #[cfg(target_os = "linux")]
-mod migrate;
 mod video;
 mod x11;
 
@@ -2157,10 +2156,6 @@ fn cli_trigger(arg: &str) -> Option<&'static str> {
 }
 
 fn main() {
-    // Before the Builder: the webview opens its localStorage when it starts.
-    #[cfg(target_os = "linux")]
-    migrate::run();
-
     tauri::Builder::default()
         // Managed before any plugin so a trigger forwarded during startup is
         // queued, not dropped.

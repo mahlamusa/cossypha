@@ -67,10 +67,11 @@
   <content_rating type="oars-1.1" />
 
   <releases>
-    <release version="0.2.0" date="2026-12-16">
+    <release version="0.1.0" date="2026-12-16">
       <description>
-        <p>Linux Capture is now Cossypha: new name, new logo and new package
-        name. Settings, the saved region and the camera choice carry over.</p>
+        <p>First release: screen and region recording with audio and a webcam
+        overlay, screenshots, a video editor, and a tray icon that shows
+        whether Cossypha is idle, recording, paused or taking a screenshot.</p>
       </description>
     </release>
   </releases>
