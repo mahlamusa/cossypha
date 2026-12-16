@@ -146,20 +146,22 @@ verifies its SHA256 and extracts `ffmpeg.exe`/`ffprobe.exe` for NSIS bundling.
 - **Quit Linux Capture first**, including from the tray, before you start
   Cossypha for the first time.
 - **Settings carry over.** On first launch Cossypha copies your settings,
-  saved region and camera choice from `~/.config/com.linux-capture.app` and
+  UI state, saved region and camera choice from `~/.config/com.linux-capture.app` and
   `~/.local/share/com.linux-capture.app`. The old folders are kept; you can
   delete them once you are happy.
 - **If the copy fails**, Cossypha starts with defaults. Quit it, delete
   `~/.config/app.cossypha.desktop` and `~/.local/share/app.cossypha.desktop`,
   and start it again.
 - **.deb / .rpm** — the `cossypha` package replaces the `linux-capture`
-  package. Removing the old package also removes its Print Screen binding, so
-  rebind it by running the helper's `install` as your desktop user:
+  package. Removing the old package also removes its Print Screen binding. If
+  you had bound Print to Linux Capture, rebind it by running the helper's
+  `install` as your desktop user:
   ```bash
   sh /usr/share/cossypha/print-screen-setup.sh install
   ```
 - **AppImage** — the file is now named `Cossypha_<version>_amd64.AppImage`,
-  and the Print Screen helper reads `COSSYPHA_BIN` (see [Print Screen](#print-screen-as-the-screenshot-key-optional)). Run its
+  and the Print Screen helper reads `COSSYPHA_BIN` (see
+  [Print Screen](#print-screen-as-the-screenshot-key-optional)). Run its
   `install` again to point Print at the new file.
 
 ## Testing
